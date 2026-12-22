@@ -112,9 +112,9 @@ export function Row({ children, style }: { children: ReactNode; style?: StylePro
 }
 
 const styles = StyleSheet.create({
-  btn: { height: 52, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 18 },
-  btnText: { fontSize: 16, fontWeight: "600" },
+  btn: { height: 56, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 18 },
+  btnText: { fontSize: 17, fontWeight: "700" },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: colors.line, ...shadow, shadowOpacity: 0.04 },
   label: { fontSize: 13, fontWeight: "600", color: colors.ink2 },
-  input: { height: 50, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.card, paddingHorizontal: 14, fontSize: 16, color: colors.ink },
+  input: { height: 54, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.card, paddingHorizontal: 14, fontSize: 16, color: colors.ink },
 });

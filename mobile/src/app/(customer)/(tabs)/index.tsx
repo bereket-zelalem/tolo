@@ -29,12 +29,22 @@ export default function Home() {
   // Pickup defaults to where the customer is, like ride-hailing apps.
   const locate = useCallback(async () => {
     const pos = await currentPosition();
-    if ("error" in pos) return setLocError(pos.error);
+    if ("error" in pos) {
+      setLocError(pos.error);
+      // No usable GPS: start from the saved home if there is one.
+      const r = await api<{ places: SavedPlace[] }>("/me").catch(() => null);
+      const home = r?.places.find((p) => p.tag === "home");
+      if (home && !b.pickup) {
+        set({ pickup: { label: home.label, context: home.context, lat: home.lat, lng: home.lng, details: home.details } });
+        map.current?.flyTo(home.lat, home.lng, 16);
+      }
+      return;
+    }
     setLocError(null);
     map.current?.flyTo(pos.lat, pos.lng, 16);
     const d = await describe(pos.lat, pos.lng);
     set({ pickup: { label: d.name, context: d.context, lat: pos.lat, lng: pos.lng, details: b.pickup?.details ?? "" } });
-  }, [set, b.pickup?.details]);
+  }, [set, b.pickup]);
 
   useEffect(() => {
     if (!b.pickup) locate();
@@ -64,20 +74,20 @@ export default function Home() {
         style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
       />
       <SafeAreaView edges={["top"]} style={{ paddingHorizontal: 16 }} pointerEvents="box-none">
-        <Card style={{ ...shadow, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 }} onPress={() => router.push({ pathname: "/(customer)/book/place", params: { which: "pickup" } })}>
+        <Card style={{ ...shadow, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64 }} onPress={() => router.push({ pathname: "/(customer)/book/place", params: { which: "pickup" } })}>
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand }} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 11, color: colors.muted, fontWeight: "600", textTransform: "uppercase" }}>Pickup{first ? ` · Selam ${first}` : ""}</Text>
             <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: colors.ink }}>
-              {b.pickup?.label ?? (locError ? "Set pickup location" : "Finding you…")}
+              {b.pickup?.label ?? (locError ? "Tap to set pickup" : "Finding you…")}
             </Text>
           </View>
-          <Ionicons name="pencil" size={16} color={colors.muted} />
+          <Text style={{ color: colors.brand, fontWeight: "700" }}>Change</Text>
         </Card>
-        {locError && <Text style={{ marginTop: 6, color: colors.danger, fontSize: 12, backgroundColor: "#fff", padding: 6, borderRadius: 8 }}>{locError}</Text>}
+        {locError && !b.pickup && <Text style={{ marginTop: 6, color: colors.danger, fontSize: 12, backgroundColor: "#fff", padding: 6, borderRadius: 8 }}>{locError}</Text>}
       </SafeAreaView>
 
-      <Pressable onPress={locate} style={{ position: "absolute", right: 16, bottom: 368, width: 46, height: 46, borderRadius: 23, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
+      <Pressable onPress={locate} style={{ position: "absolute", right: 16, bottom: 368, width: 52, height: 52, borderRadius: 26, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
         <Ionicons name="locate" size={22} color={colors.ink} />
       </Pressable>
 
@@ -96,10 +106,10 @@ export default function Home() {
           )}
           <Pressable
             onPress={() => router.push({ pathname: "/(customer)/book/place", params: { which: "dropoff" } })}
-            style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 16, height: 58, borderWidth: 1, borderColor: colors.line }}
+            style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 18, height: 64, borderWidth: 1, borderColor: colors.line }}
           >
-            <Ionicons name="search" size={20} color={colors.ink} />
-            <Text style={{ flex: 1, fontSize: 18, fontWeight: "700", color: colors.ink }}>Where to?</Text>
+            <Ionicons name="search" size={22} color={colors.ink} />
+            <Text style={{ flex: 1, fontSize: 19, fontWeight: "700", color: colors.ink }}>Where to?</Text>
             <View style={{ backgroundColor: colors.paper, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, flexDirection: "row", gap: 4, alignItems: "center" }}>
               <Ionicons name="time-outline" size={14} color={colors.ink2} />
               <Text style={{ fontSize: 12, color: colors.ink2, fontWeight: "600" }}>Now</Text>
@@ -115,7 +125,7 @@ export default function Home() {
                     set({ dropoff: { label: p.label, context: p.context, lat: p.lat, lng: p.lng, details: p.details } });
                     router.push("/(customer)/book/details");
                   }}
-                  style={{ flexDirection: "row", gap: 6, alignItems: "center", backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: colors.line }}
+                  style={{ flexDirection: "row", gap: 6, alignItems: "center", backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 16, height: 44, borderWidth: 1, borderColor: colors.line }}
                 >
                   <Ionicons name={p.tag === "home" ? "home" : p.tag === "work" ? "briefcase" : "star"} size={14} color={colors.brand} />
                   <Text style={{ fontWeight: "600", textTransform: "capitalize" }}>{p.tag}</Text>

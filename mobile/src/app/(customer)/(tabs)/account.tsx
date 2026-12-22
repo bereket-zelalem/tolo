@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, H1, H2, Muted } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -13,6 +13,13 @@ import type { SavedPlace } from "@/lib/types";
 export default function Account() {
   const { signOut } = useSession();
   const [data, setData] = useState<{ customer: { name: string; phone: string }; stats: { orders: number; delivered: number; spent: number }; places: SavedPlace[] } | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const saveName = async () => {
+    if (!editing || editing.trim().length < 2) return;
+    await api("/me", { method: "PATCH", body: { name: editing } }).catch((e) => Alert.alert((e as Error).message));
+    setEditing(null);
+    load();
+  };
   const load = useCallback(() => {
     api<NonNullable<typeof data>>("/me").then(setData).catch(() => {});
   }, []);
@@ -25,8 +32,15 @@ export default function Account() {
           <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ color: "#fff", fontSize: 22, fontWeight: "800" }}>{data?.customer.name?.[0] ?? "?"}</Text>
           </View>
-          <View>
-            <H1>{data?.customer.name || "Your account"}</H1>
+          <View style={{ flex: 1 }}>
+            {editing !== null ? (
+              <TextInput value={editing} onChangeText={setEditing} autoFocus onSubmitEditing={saveName} onBlur={saveName} placeholder="Your name" style={{ fontSize: 22, fontWeight: "700", borderBottomWidth: 2, borderColor: colors.brand, paddingVertical: 2 }} />
+            ) : (
+              <Pressable onPress={() => setEditing(data?.customer.name ?? "")} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <H1>{data?.customer.name || "Add your name"}</H1>
+                <Ionicons name="pencil" size={16} color={colors.muted} />
+              </Pressable>
+            )}
             <Muted>{data ? displayPhone(data.customer.phone) : ""}</Muted>
           </View>
         </View>

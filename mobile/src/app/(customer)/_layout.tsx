@@ -19,8 +19,7 @@ export default function CustomerLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="book/place" options={{ title: "", animation: "slide_from_bottom" }} />
         <Stack.Screen name="book/pin" options={{ headerShown: false }} />
-        <Stack.Screen name="book/details" options={{ title: "Your delivery" }} />
-        <Stack.Screen name="book/review" options={{ title: "Review & pay" }} />
+        <Stack.Screen name="book/details" options={{ title: "Choose a ride" }} />
         <Stack.Screen name="order/[code]" options={{ headerShown: false }} />
       </Stack>
     </BookingProvider>

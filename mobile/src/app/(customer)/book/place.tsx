@@ -54,7 +54,11 @@ export default function PlaceSearch() {
       return;
     }
     set(which === "pickup" ? { pickup: spot } : { dropoff: spot });
-    if (which === "dropoff" || b.dropoff) router.replace("/(customer)/book/details");
+    // Still missing the other end (e.g. GPS was off): ask for it, then go straight to prices.
+    if (which === "dropoff" && !b.pickup) {
+      setQ("");
+      router.setParams({ which: "pickup" });
+    } else if (which === "dropoff" || b.dropoff) router.replace("/(customer)/book/details");
     else router.back();
   };
 
@@ -65,7 +69,7 @@ export default function PlaceSearch() {
     choose({ label: d.name, context: d.context, lat: pos.lat, lng: pos.lng, details: "" });
   };
 
-  const title = mode === "save" ? "Save a place" : which === "pickup" ? "Pickup from" : "Deliver to";
+  const title = mode === "save" ? "Save a place" : which === "pickup" ? "Where from?" : "Where to?";
 
   return (
     <View style={{ flex: 1 }}>
@@ -78,7 +82,7 @@ export default function PlaceSearch() {
             <SpotRow letter="B" color={colors.ink} label={b.dropoff?.label ?? "Where to?"} active={which === "dropoff"} onPress={() => router.setParams({ which: "dropoff" })} />
           </View>
         )}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1.5, borderColor: colors.brand, paddingHorizontal: 12, height: 52 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1.5, borderColor: colors.brand, paddingHorizontal: 14, height: 56 }}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput
             value={q}
@@ -138,7 +142,7 @@ export default function PlaceSearch() {
 
 function SpotRow({ letter, color, label, active, onPress }: { letter: string; color: string; label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 12, backgroundColor: active ? colors.paper : "transparent" }}>
+    <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 10, minHeight: 50, borderRadius: 12, backgroundColor: active ? colors.paper : "transparent" }}>
       <View style={{ width: 22, height: 22, borderRadius: letter === "A" ? 11 : 6, backgroundColor: color, alignItems: "center", justifyContent: "center" }}>
         <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800" }}>{letter}</Text>
       </View>
@@ -149,12 +153,12 @@ function SpotRow({ letter, color, label, active, onPress }: { letter: string; co
 
 function Item({ icon, title, sub, onPress, tone }: { icon: React.ComponentProps<typeof Ionicons>["name"]; title: string; sub?: string; onPress: () => void; tone?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: pressed ? colors.card : "transparent" })}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: tone ? colors.brandSoft : colors.card, alignItems: "center", justifyContent: "center", borderWidth: tone ? 0 : 1, borderColor: colors.line }}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, minHeight: 68, paddingVertical: 10, backgroundColor: pressed ? colors.card : "transparent" })}>
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: tone ? colors.brandSoft : colors.card, alignItems: "center", justifyContent: "center", borderWidth: tone ? 0 : 1, borderColor: colors.line }}>
         <Ionicons name={icon} size={18} color={tone ? colors.brand : colors.ink2} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: colors.ink }}>{title}</Text>
+        <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: "600", color: colors.ink }}>{title}</Text>
         {!!sub && <Text numberOfLines={1} style={{ fontSize: 13, color: colors.muted }}>{sub}</Text>}
       </View>
     </Pressable>

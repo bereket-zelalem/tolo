@@ -38,7 +38,7 @@ const initial: Booking = {
   recipientName: "",
   recipientPhone: "",
   notes: "",
-  payment: "telebirr",
+  payment: "cash",
 };
 
 const Ctx = createContext<{ b: Booking; set: (patch: Partial<Booking>) => void; reset: () => void } | null>(null);

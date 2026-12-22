@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -40,6 +40,11 @@ export default function PinScreen() {
     setResolving(false);
   };
 
+  // Name the starting point straight away; the map doesn't report its first position.
+  useEffect(() => {
+    if (!p.label) resolve(start.lat, start.lng);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const confirm = async () => {
     const spot = { label, context, lat: center.lat, lng: center.lng, details };
     if (saveMode) {
@@ -68,10 +73,7 @@ export default function PinScreen() {
         onMoveStart={() => setMoving(true)}
         onMoveEnd={(c) => {
           setMoving(false);
-          if (!c.user) {
-            if (!p.label && seq.current === 0) resolve(c.lat, c.lng);
-            return;
-          }
+          if (!c.user) return;
           setCenter({ lat: c.lat, lng: c.lng });
           resolve(c.lat, c.lng);
         }}

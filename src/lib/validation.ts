@@ -6,7 +6,8 @@ const coord = z.object({ lat: z.number(), lng: z.number() });
 
 export const placeSchema = coord.extend({
   label: z.string().trim().min(1, "Choose an area").max(80),
-  details: z.string().trim().min(3, "Add a landmark so the rider can find the spot").max(200),
+  // Optional: the pin is usually enough, and the rider can call.
+  details: z.string().trim().max(200).default(""),
 });
 
 export const phoneSchema = z
@@ -32,17 +33,26 @@ export const quoteSchema = z.object({
   floorsDropoff: int(20).default(0),
 });
 
+const SIZE_NAME: Record<(typeof PACKAGE_SIZES)[number], string> = {
+  envelope: "Documents",
+  small: "Small parcel",
+  medium: "Medium parcel",
+  large: "Large item",
+  household: "Household move",
+};
+
 export const orderSchema = quoteSchema.extend({
   pickup: placeSchema,
   dropoff: placeSchema,
   vehicleClass: z.enum(VEHICLE_CLASSES),
-  itemDescription: z.string().trim().min(2, "Tell us what you're sending").max(120),
+  itemDescription: z.string().trim().max(120).default(""),
   weightKg: z.coerce.number().min(0).max(10000).default(0),
   fragile: z.boolean().default(false),
   senderName: z.string().trim().min(2, "Enter the sender's name").max(60),
   senderPhone: phoneSchema,
-  recipientName: z.string().trim().min(2, "Enter the recipient's name").max(60),
-  recipientPhone: phoneSchema,
+  // No recipient means the sender meets the rider at the drop-off.
+  recipientName: z.string().trim().max(60).default(""),
+  recipientPhone: z.union([phoneSchema, z.literal("")]).default(""),
   notes: z.string().trim().max(300).default(""),
   paymentMethod: z.enum(PAYMENT_METHODS),
   scheduledFor: z
@@ -50,7 +60,12 @@ export const orderSchema = quoteSchema.extend({
     .nullable()
     .default(null)
     .refine((v) => !v || (!Number.isNaN(Date.parse(v)) && Date.parse(v) > Date.now() - 5 * 60_000), "Pick a time in the future"),
-});
+}).transform((o) => ({
+  ...o,
+  itemDescription: o.itemDescription.length >= 2 ? o.itemDescription : SIZE_NAME[o.packageSize],
+  recipientName: o.recipientPhone && o.recipientName.length >= 2 ? o.recipientName : o.recipientPhone ? "Recipient" : o.senderName,
+  recipientPhone: o.recipientPhone || o.senderPhone,
+}));
 
 export type OrderPayload = z.input<typeof orderSchema>;
 

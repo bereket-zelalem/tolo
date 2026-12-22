@@ -6,7 +6,10 @@ export async function currentPosition(): Promise<{ lat: number; lng: number } | 
   const perm = await Location.requestForegroundPermissionsAsync();
   if (perm.status !== "granted") return { error: "Allow location access to use your current position." };
   try {
-    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+    // A recent fix is instant; only wait for a fresh one when there is none.
+    const pos =
+      (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000, requiredAccuracy: 200 })) ??
+      (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
     const { latitude: lat, longitude: lng } = pos.coords;
     if (!inServiceArea(lat, lng)) return { error: "Tolo delivers within Addis Ababa only." };
     return { lat, lng };
