@@ -39,6 +39,7 @@ export default function Home() {
     setLocating(false);
     if ("error" in pos) {
       setLocError(pos.error);
+      setTimeout(() => setLocError(null), 5000);
       const r = await api<{ places: SavedPlace[] }>("/me").catch(() => null);
       const home = r?.places.find((p) => p.tag === "home");
       if (home && !b.pickup) {
@@ -97,7 +98,7 @@ export default function Home() {
   ]
     // Never offer the pickup itself as a destination.
     .filter((x) => !b.pickup || Math.abs(x.spot.lat - b.pickup.lat) + Math.abs(x.spot.lng - b.pickup.lng) > 0.0008)
-    .slice(0, 3);
+    .slice(0, 2);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper }}>
@@ -132,7 +133,7 @@ export default function Home() {
         <Pressable onPress={locate} style={[roundBtn, { position: "absolute", right: 16, top: -68 }]}>
           <Ionicons name="locate" size={24} color={colors.ink} />
         </Pressable>
-        {locError && !b.pickup && (
+        {locError && (
           <Text style={{ position: "absolute", left: 16, right: 84, top: -60, backgroundColor: "#fff", color: colors.danger, padding: 10, borderRadius: 12, fontSize: 13, overflow: "hidden" }}>{locError}</Text>
         )}
         <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.lineStrong, alignSelf: "center", marginTop: 10, marginBottom: 14 }} />
