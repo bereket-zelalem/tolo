@@ -144,7 +144,9 @@ export function updateCustomerName(id: number, name: string) {
 export function listPlaces(customerId: number): CustomerPlace[] {
   return db()
     .prepare("SELECT id, tag, label, context, details, lat, lng FROM customer_places WHERE customer_id = ? ORDER BY CASE tag WHEN 'home' THEN 0 WHEN 'work' THEN 1 ELSE 2 END, created_at")
-    .all(customerId) as unknown as CustomerPlace[];
+    .all(customerId)
+    // node:sqlite rows have a null prototype; React only passes plain objects to client components.
+    .map((r) => ({ ...r }) as unknown as CustomerPlace);
 }
 
 export function savePlace(customerId: number, p: Omit<CustomerPlace, "id"> & { id?: number }) {
