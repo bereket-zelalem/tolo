@@ -6,16 +6,16 @@
 }
 
 @theme {
-  --color-paper: #f6f5f1;
+  --color-paper: #f4f3ef;
   --color-card: #ffffff;
-  --color-ink: #14161a;
+  --color-ink: #111315;
   --color-ink-2: #3b3e44;
   --color-muted: #6c6f75;
-  --color-line: #e5e2da;
-  --color-line-strong: #d3cfc4;
+  --color-line: #ebe8e1;
+  --color-line-strong: #d9d5cb;
   --color-brand: #0d6e4f;
   --color-brand-ink: #0a5a41;
-  --color-brand-soft: #e4f2ec;
+  --color-brand-soft: #e2f1ea;
   --color-sun: #f2b01e;
   --color-sun-soft: #fdf3d9;
   --color-danger: #c2410c;
@@ -32,6 +32,33 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2 {
+  letter-spacing: -0.025em;
+}
+
+/* Controls give a little under the finger, like native buttons. */
+button, a[class*="rounded"] {
+  transition: transform 160ms cubic-bezier(.2,.8,.2,1), background-color 160ms ease, box-shadow 200ms ease, opacity 160ms ease;
+}
+button:not(:disabled):active, a[class*="rounded"]:active {
+  transform: scale(0.97);
+}
+
+/* Frosted top bar */
+.glass {
+  background: rgb(244 243 239 / 0.72);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, a[class*="rounded"] { transition: none; }
+  button:active, a[class*="rounded"]:active { transform: none; }
 }
 
 :focus-visible {

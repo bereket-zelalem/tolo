@@ -12,7 +12,7 @@ async function Header() {
   const { lang, t } = await getDict();
   const customer = await currentCustomer();
   return (
-    <header className="sticky top-0 z-[1000] border-b border-line bg-paper/90 backdrop-blur">
+    <header className="glass sticky top-0 z-[1000] border-b border-line/70">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
         <Link href="/" aria-label="Tolo home">
           <Logo />
@@ -40,7 +40,7 @@ async function Header() {
 
 function HeaderFallback() {
   return (
-    <header className="sticky top-0 z-[1000] border-b border-line bg-paper/90">
+    <header className="glass sticky top-0 z-[1000] border-b border-line/70">
       <div className="mx-auto flex h-14 max-w-6xl items-center px-4">
         <Logo />
       </div>

@@ -3,10 +3,10 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MapView } from "@/components/map-view";
-import { Button, ErrorText, Field, Muted } from "@/components/ui";
+import { Button, ErrorText, Field, Muted, Tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useBooking } from "@/lib/booking";
 import { birr, km, minutes, VEHICLE_LABEL } from "@/lib/format";
@@ -145,7 +145,7 @@ export default function ChooseRide() {
             {(quotes ?? []).map((q) => {
               const on = selected?.id === q.id;
               return (
-                <Pressable
+                <Tap
                   key={q.id}
                   disabled={!q.ok}
                   onPress={() => set({ vehicle: q.id, helpers: q.id === "truck" ? Math.max(b.helpers, 2) : q.id === "car" ? b.helpers : 0 })}
@@ -159,7 +159,7 @@ export default function ChooseRide() {
                     </Text>
                   </View>
                   {q.ok && <Text style={{ fontWeight: "800", fontSize: 18 }}>{birr(q.total!)}</Text>}
-                </Pressable>
+                </Tap>
               );
             })}
             {selected?.peak && <Muted>Peak-hour pricing (07–09, 17–19).</Muted>}
@@ -177,14 +177,14 @@ export default function ChooseRide() {
             </View>
           )}
 
-          <Pressable onPress={() => setMore(!more)} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }}>
+          <Tap onPress={() => setMore(!more)} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 16, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }}>
             <Ionicons name="options-outline" size={20} color={colors.ink2} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: "700", fontSize: 15 }}>More options</Text>
               <Text style={{ color: colors.muted, fontSize: 13 }}>Optional · item, landmarks, recipient, note</Text>
             </View>
             <Ionicons name={more ? "chevron-up" : "chevron-down"} size={20} color={colors.muted} />
-          </Pressable>
+          </Tap>
 
           {more && (
             <View style={{ gap: 14 }}>
@@ -192,13 +192,13 @@ export default function ChooseRide() {
                 {SIZES.map((s) => {
                   const on = b.packageSize === s.id;
                   return (
-                    <Pressable
+                    <Tap
                       key={s.id}
                       onPress={() => set({ packageSize: s.id, ...(s.id === "household" ? { helpers: Math.max(b.helpers, 2), vehicle: "truck" } : {}) })}
                       style={{ paddingHorizontal: 18, height: 46, justifyContent: "center", borderRadius: 23, backgroundColor: on ? colors.ink : colors.card, borderWidth: 1, borderColor: on ? colors.ink : colors.lineStrong }}
                     >
                       <Text style={{ fontWeight: "700", fontSize: 15, color: on ? "#fff" : colors.ink }}>{s.label}</Text>
-                    </Pressable>
+                    </Tap>
                   );
                 })}
               </ScrollView>
@@ -224,10 +224,10 @@ export default function ChooseRide() {
           {PAY.map((m) => {
             const on = b.payment === m.id;
             return (
-              <Pressable key={m.id} onPress={() => set({ payment: m.id })} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, height: 44, borderRadius: 22, backgroundColor: on ? colors.ink : colors.card, borderWidth: 1, borderColor: on ? colors.ink : colors.lineStrong }}>
+              <Tap key={m.id} onPress={() => set({ payment: m.id })} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, height: 44, borderRadius: 22, backgroundColor: on ? colors.ink : colors.card, borderWidth: 1, borderColor: on ? colors.ink : colors.lineStrong }}>
                 <Ionicons name={m.icon} size={17} color={on ? "#fff" : colors.ink2} />
                 <Text style={{ fontWeight: "700", color: on ? "#fff" : colors.ink }}>{m.name}</Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </ScrollView>
@@ -246,22 +246,22 @@ export default function ChooseRide() {
 
 function RouteLine({ letter, color, title, onPress }: { letter: string; color: string; title: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 56, paddingHorizontal: 16 }}>
+    <Tap onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 56, paddingHorizontal: 16 }}>
       <View style={{ width: 26, height: 26, borderRadius: letter === "A" ? 13 : 7, backgroundColor: color, alignItems: "center", justifyContent: "center" }}>
         <Text style={{ color: "#fff", fontSize: 12, fontWeight: "800" }}>{letter}</Text>
       </View>
       <Text numberOfLines={1} style={{ flex: 1, fontWeight: "700", fontSize: 16 }}>{title}</Text>
       <Text style={{ color: colors.brand, fontWeight: "700" }}>Change</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <Pressable onPress={() => onChange(!value)} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
+    <Tap onPress={() => onChange(!value)} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
       <Text style={{ fontSize: 15, color: colors.ink }}>{label}</Text>
       <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.brand }} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -272,13 +272,13 @@ function Stepper({ label, sub, value, min, max, onChange }: { label: string; sub
         <Text style={{ fontWeight: "700", fontSize: 15 }}>{label}</Text>
         <Text style={{ color: colors.muted, fontSize: 13 }}>{sub}</Text>
       </View>
-      <Pressable onPress={() => onChange(Math.max(min, value - 1))} style={stepBtn} hitSlop={6}>
+      <Tap onPress={() => onChange(Math.max(min, value - 1))} style={stepBtn} hitSlop={6}>
         <Ionicons name="remove" size={22} />
-      </Pressable>
+      </Tap>
       <Text style={{ width: 44, textAlign: "center", fontWeight: "800", fontSize: 18 }}>{value}</Text>
-      <Pressable onPress={() => onChange(Math.min(max, value + 1))} style={stepBtn} hitSlop={6}>
+      <Tap onPress={() => onChange(Math.min(max, value + 1))} style={stepBtn} hitSlop={6}>
         <Ionicons name="add" size={22} />
-      </Pressable>
+      </Tap>
     </View>
   );
 }

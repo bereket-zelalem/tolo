@@ -9,7 +9,8 @@ export default function CustomerLayout() {
         screenOptions={{
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.paper },
-          headerTitleStyle: { fontWeight: "700" },
+          headerTitleStyle: { fontWeight: "800", fontSize: 18 },
+          animation: "ios_from_right",
           contentStyle: { backgroundColor: colors.paper },
         }}
       >

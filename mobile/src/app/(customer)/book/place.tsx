@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native";
-import { ErrorText } from "@/components/ui";
+import { ActivityIndicator, FlatList, Text, TextInput, View } from "react-native";
+import { ErrorText, Tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useBooking, type Spot } from "@/lib/booking";
 import { currentPosition, describe } from "@/lib/location";
@@ -95,9 +95,9 @@ export default function PlaceSearch() {
           />
           {loading && <ActivityIndicator size="small" color={colors.muted} />}
           {!!q && !loading && (
-            <Pressable onPress={() => setQ("")} hitSlop={10}>
+            <Tap onPress={() => setQ("")} hitSlop={10}>
               <Ionicons name="close-circle" size={18} color={colors.muted} />
-            </Pressable>
+            </Tap>
           )}
         </View>
         <ErrorText>{error}</ErrorText>
@@ -142,18 +142,18 @@ export default function PlaceSearch() {
 
 function SpotRow({ letter, color, label, active, onPress }: { letter: string; color: string; label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 10, minHeight: 50, borderRadius: 12, backgroundColor: active ? colors.paper : "transparent" }}>
+    <Tap onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 10, minHeight: 50, borderRadius: 12, backgroundColor: active ? colors.paper : "transparent" }}>
       <View style={{ width: 22, height: 22, borderRadius: letter === "A" ? 11 : 6, backgroundColor: color, alignItems: "center", justifyContent: "center" }}>
         <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800" }}>{letter}</Text>
       </View>
       <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, fontWeight: active ? "700" : "500", color: colors.ink }}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
 function Item({ icon, title, sub, onPress, tone }: { icon: React.ComponentProps<typeof Ionicons>["name"]; title: string; sub?: string; onPress: () => void; tone?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, minHeight: 68, paddingVertical: 10, backgroundColor: pressed ? colors.card : "transparent" })}>
+    <Tap onPress={onPress} scale={0.98} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, minHeight: 68, paddingVertical: 10 }}>
       <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: tone ? colors.brandSoft : colors.card, alignItems: "center", justifyContent: "center", borderWidth: tone ? 0 : 1, borderColor: colors.line }}>
         <Ionicons name={icon} size={18} color={tone ? colors.brand : colors.ink2} />
       </View>
@@ -161,6 +161,6 @@ function Item({ icon, title, sub, onPress, tone }: { icon: React.ComponentProps<
         <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: "600", color: colors.ink }}>{title}</Text>
         {!!sub && <Text numberOfLines={1} style={{ fontSize: 13, color: colors.muted }}>{sub}</Text>}
       </View>
-    </Pressable>
+    </Tap>
   );
 }

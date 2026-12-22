@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, H1, Muted, StatusPill } from "@/components/ui";
 import { api } from "@/lib/api";
 import { birr, dateTime, STATUS_LABEL } from "@/lib/format";
+import { useTabSpace } from "@/components/tabs";
 import { colors } from "@/lib/theme";
 import type { CustomerOrder } from "@/lib/types";
 
@@ -21,6 +22,7 @@ const LIVE = ["pending_payment", "placed", "assigned", "en_route_pickup", "picke
 export default function Orders() {
   const [orders, setOrders] = useState<CustomerOrder[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const tabSpace = useTabSpace();
   const load = useCallback(async () => {
     const r = await api<{ orders: CustomerOrder[] }>("/orders").catch(() => ({ orders: [] }));
     setOrders(r.orders);
@@ -39,9 +41,9 @@ export default function Orders() {
       <SectionList
         sections={sections}
         keyExtractor={(o) => o.code}
-        contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 30 }}
+        contentContainerStyle={{ padding: 18, gap: 10, paddingBottom: tabSpace }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-        ListHeaderComponent={<H1 style={{ marginBottom: 6 }}>Orders</H1>}
+        ListHeaderComponent={<H1 style={{ marginBottom: 4, marginTop: 6 }}>Orders</H1>}
         renderSectionHeader={({ section }) => <Text style={{ fontWeight: "800", fontSize: 13, color: colors.muted, marginTop: 14, marginBottom: 8, letterSpacing: 0.5 }}>{section.title.toUpperCase()}</Text>}
         ListEmptyComponent={
           orders ? (

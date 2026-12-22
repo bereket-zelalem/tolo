@@ -1,12 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MapView, type MapMarker } from "@/components/map-view";
-import { Button, ErrorText } from "@/components/ui";
+import { Button, ErrorText, Tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { birr, km, VEHICLE_LABEL } from "@/lib/format";
+import { useTabSpace } from "@/components/tabs";
 import { colors, shadow } from "@/lib/theme";
 import { useRider } from "@/lib/rider";
 import type { RiderJob } from "@/lib/types";
@@ -18,6 +19,7 @@ function navigate(lat: number, lng: number) {
 export default function RiderHome() {
   const { driver, active, today, position, setOnline, refresh } = useRider();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabSpace();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const online = !!driver && driver.status !== "offline";
@@ -55,21 +57,21 @@ export default function RiderHome() {
 
       {/* Top bar: status and today's fares */}
       <View style={{ position: "absolute", top: insets.top + 8, left: 16, right: 16, flexDirection: "row", alignItems: "center", gap: 10 }} pointerEvents="box-none">
-        <Pressable onPress={() => router.push("/(rider)/(tabs)/profile")} style={roundBtn}>
+        <Tap onPress={() => router.push("/(rider)/(tabs)/profile")} style={roundBtn}>
           <Text style={{ fontWeight: "800", fontSize: 17, color: colors.brand }}>{driver?.name?.[0] ?? "?"}</Text>
-        </Pressable>
-        <Pressable onPress={() => router.push("/(rider)/(tabs)/earnings")} style={{ flex: 1, alignItems: "center" }}>
+        </Tap>
+        <Tap onPress={() => router.push("/(rider)/(tabs)/earnings")} style={{ flex: 1, alignItems: "center" }}>
           <View style={{ backgroundColor: colors.ink, borderRadius: 26, height: 52, paddingHorizontal: 22, alignItems: "center", justifyContent: "center", ...shadow }}>
             <Text style={{ color: "#fff", fontWeight: "800", fontSize: 19 }}>{birr(today.earnings)}</Text>
           </View>
-        </Pressable>
+        </Tap>
         <View style={[roundBtn, { backgroundColor: online ? colors.brand : "#fff" }]}>
           <Ionicons name={online ? "radio" : "moon"} size={22} color={online ? "#fff" : colors.ink} />
         </View>
       </View>
 
       {/* Bottom sheet */}
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10, paddingBottom: 16, ...shadow, shadowOpacity: 0.2 }}>
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingTop: 10, paddingBottom: tabSpace, ...shadow, shadowOpacity: 0.2 }}>
         <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.lineStrong, alignSelf: "center", marginBottom: 12 }} />
         <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 14 }}>
           <ErrorText>{error}</ErrorText>

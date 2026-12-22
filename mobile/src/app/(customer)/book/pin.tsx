@@ -1,11 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 import { MapView, type MapHandle } from "@/components/map-view";
-import { Button, ErrorText, Field } from "@/components/ui";
+import { Button, ErrorText, Field, Tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useBooking } from "@/lib/booking";
 import { ADDIS_CENTER } from "@/lib/format";
@@ -90,9 +90,9 @@ export default function PinScreen() {
       </View>
 
       <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 16, right: 16, flexDirection: "row", gap: 10 }}>
-        <Pressable onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
+        <Tap onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
           <Ionicons name="arrow-back" size={22} color={colors.ink} />
-        </Pressable>
+        </Tap>
         <View style={{ flex: 1, backgroundColor: colors.ink, borderRadius: 22, paddingHorizontal: 16, justifyContent: "center" }}>
           <Text numberOfLines={1} style={{ color: "#fff", fontWeight: "600" }}>
             {moving ? "Release to set the spot" : saveMode ? "Move the map to your place" : p.which === "pickup" ? "Move the map to the pickup gate" : "Move the map to the drop-off gate"}
@@ -100,7 +100,7 @@ export default function PinScreen() {
         </View>
       </SafeAreaView>
 
-      <Pressable
+      <Tap
         onPress={async () => {
           const pos = await currentPosition();
           if ("error" in pos) return setError(pos.error);
@@ -109,7 +109,7 @@ export default function PinScreen() {
         style={{ position: "absolute", right: 16, bottom: saveMode ? 330 : 250, width: 46, height: 46, borderRadius: 23, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}
       >
         <Ionicons name="locate" size={22} color={colors.ink} />
-      </Pressable>
+      </Tap>
 
       <SafeAreaView edges={["bottom"]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 12, ...shadow }}>
         <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
@@ -122,9 +122,9 @@ export default function PinScreen() {
         {saveMode && (
           <View style={{ flexDirection: "row", gap: 8 }}>
             {["home", "work", "shop"].map((t) => (
-              <Pressable key={t} onPress={() => setTag(t)} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: tag === t ? colors.ink : colors.card, borderWidth: 1, borderColor: tag === t ? colors.ink : colors.lineStrong }}>
+              <Tap key={t} onPress={() => setTag(t)} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: tag === t ? colors.ink : colors.card, borderWidth: 1, borderColor: tag === t ? colors.ink : colors.lineStrong }}>
                 <Text style={{ color: tag === t ? "#fff" : colors.ink, fontWeight: "600", textTransform: "capitalize" }}>{t}</Text>
-              </Pressable>
+              </Tap>
             ))}
           </View>
         )}

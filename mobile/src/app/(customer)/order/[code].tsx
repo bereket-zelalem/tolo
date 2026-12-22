@@ -2,10 +2,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MapView, type MapMarker } from "@/components/map-view";
-import { Button, Card, ErrorText, Muted, StatusPill, VehicleGlyph } from "@/components/ui";
+import { Button, Card, ErrorText, Muted, StatusPill, VehicleGlyph, Tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { birr, dateTime, displayPhone, minutes, STATUS_LABEL, time, VEHICLE_LABEL } from "@/lib/format";
 import { colors, shadow } from "@/lib/theme";
@@ -90,9 +90,9 @@ export default function Track() {
       <View style={{ height: "55%" }}>
         <MapView markers={markers} line />
         <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 16 }}>
-          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/(customer)/(tabs)"))} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
+          <Tap onPress={() => (router.canGoBack() ? router.back() : router.replace("/(customer)/(tabs)"))} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
             <Ionicons name="arrow-back" size={22} color={colors.ink} />
-          </Pressable>
+          </Tap>
         </SafeAreaView>
       </View>
       <ScrollView style={{ flex: 1, marginTop: -24, backgroundColor: colors.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28 }} contentContainerStyle={{ padding: 18, gap: 14, paddingBottom: 40 }}>
@@ -167,7 +167,7 @@ export default function Track() {
             <Text style={{ fontWeight: "700" }}>{order.rating ? "Thanks for rating!" : "How was your rider?"}</Text>
             <View style={{ flexDirection: "row", gap: 6 }}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <Pressable
+                <Tap
                   key={n}
                   disabled={!!order.rating}
                   onPress={async () => {
@@ -176,7 +176,7 @@ export default function Track() {
                   }}
                 >
                   <Ionicons name={(order.rating ?? 0) >= n ? "star" : "star-outline"} size={32} color={colors.sun} />
-                </Pressable>
+                </Tap>
               ))}
             </View>
           </Card>

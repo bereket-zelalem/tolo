@@ -2,7 +2,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Animated, ScrollView, Text, View } from "react-native";
+import { BlurView } from "expo-blur";
+import { Tap } from "@/components/ui";
+import { useTabSpace } from "@/components/tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MapView, type MapHandle } from "@/components/map-view";
 import { api } from "@/lib/api";
@@ -31,6 +34,12 @@ export default function Home() {
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
   const [sheetH, setSheetH] = useState(420);
+  const tabSpace = useTabSpace();
+  // The sheet rises into place once, like an iOS card.
+  const rise = useRef(new Animated.Value(300)).current;
+  useEffect(() => {
+    Animated.spring(rise, { toValue: 0, useNativeDriver: true, speed: 12, bounciness: 6 }).start();
+  }, [rise]);
 
   // Pickup is wherever the customer is; fall back to their saved home.
   const locate = useCallback(async () => {
@@ -110,13 +119,16 @@ export default function Home() {
 
       {/* Floating top bar */}
       <View style={{ position: "absolute", top: insets.top + 8, left: 16, right: 16, flexDirection: "row", gap: 10, alignItems: "center" }} pointerEvents="box-none">
-        <Pressable onPress={() => router.push("/(customer)/(tabs)/account")} style={roundBtn}>
+        <Tap onPress={() => router.push("/(customer)/(tabs)/account")} style={roundBtn}>
           <Text style={{ fontWeight: "800", fontSize: 17, color: colors.brand }}>{first ? first[0].toUpperCase() : "?"}</Text>
-        </Pressable>
-        <Pressable
+        </Tap>
+        <Tap
           onPress={() => router.push({ pathname: "/(customer)/book/place", params: { which: "pickup" } })}
-          style={{ flex: 1, height: 52, borderRadius: 26, backgroundColor: "#fff", flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, ...shadow }}
+          style={{ flex: 1 }}
         >
+          <View style={{ height: 54, borderRadius: 27, overflow: "hidden", flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, ...shadow }}>
+          <BlurView intensity={60} tint="light" experimentalBlurMethod="dimezisBlurView" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(255,255,255,.78)" }} />
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand }} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 11, color: colors.muted, fontWeight: "700" }}>PICKUP</Text>
@@ -125,21 +137,24 @@ export default function Home() {
             </Text>
           </View>
           <Ionicons name="chevron-down" size={18} color={colors.muted} />
-        </Pressable>
+          </View>
+        </Tap>
       </View>
 
       {/* Bottom sheet */}
-      <View onLayout={(e) => setSheetH(e.nativeEvent.layout.height)} style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28, ...shadow, shadowOpacity: 0.18 }}>
-        <Pressable onPress={locate} style={[roundBtn, { position: "absolute", right: 16, top: -68 }]}>
-          <Ionicons name="locate" size={24} color={colors.ink} />
-        </Pressable>
+      <Animated.View onLayout={(e) => setSheetH(e.nativeEvent.layout.height)} style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, ...shadow, shadowOpacity: 0.16, transform: [{ translateY: rise }] }}>
+        <View style={{ position: "absolute", right: 16, top: -68 }}>
+          <Tap onPress={locate} style={roundBtn}>
+            <Ionicons name="locate" size={24} color={colors.ink} />
+          </Tap>
+        </View>
         {locError && (
           <Text style={{ position: "absolute", left: 16, right: 84, top: -60, backgroundColor: "#fff", color: colors.danger, padding: 10, borderRadius: 12, fontSize: 13, overflow: "hidden" }}>{locError}</Text>
         )}
         <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.lineStrong, alignSelf: "center", marginTop: 10, marginBottom: 14 }} />
-        <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 18, gap: 14 }}>
+        <ScrollView style={{ maxHeight: 520 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: tabSpace, gap: 14 }}>
           {active && (
-            <Pressable onPress={() => router.push(`/(customer)/order/${active.code}`)} style={{ backgroundColor: colors.ink, borderRadius: 20, padding: 16, flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Tap onPress={() => router.push(`/(customer)/order/${active.code}`)} style={{ backgroundColor: colors.ink, borderRadius: 20, padding: 16, flexDirection: "row", alignItems: "center", gap: 12 }}>
               <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.sun, alignItems: "center", justifyContent: "center" }}>
                 <Ionicons name="navigate" size={22} color={colors.ink} />
               </View>
@@ -148,22 +163,24 @@ export default function Home() {
                 <Text numberOfLines={1} style={{ color: "rgba(255,255,255,.7)", fontSize: 13 }}>{active.pickup.label} → {active.dropoff.label}</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color="#fff" />
-            </Pressable>
+            </Tap>
           )}
 
-          <Text style={{ fontSize: 24, fontWeight: "800", color: colors.ink, letterSpacing: -0.5 }}>{first ? `Selam, ${first}` : "Selam"}</Text>
+          <Text style={{ fontSize: 30, fontWeight: "800", color: colors.ink, letterSpacing: -0.9 }}>{first ? `Selam, ${first}` : "Selam"}</Text>
 
-          <Pressable onPress={search} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: pressed ? "#e9e6df" : "#efece5", borderRadius: 20, paddingHorizontal: 18, height: 64 })}>
+          <Tap onPress={search} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.card, borderRadius: 22, paddingHorizontal: 18, height: 64, ...shadow, shadowOpacity: 0.07 }}>
             <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: colors.ink }} />
             <Text style={{ flex: 1, fontSize: 20, fontWeight: "800", color: colors.ink }}>Where to?</Text>
-            <Ionicons name="search" size={22} color={colors.ink} />
-          </Pressable>
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="arrow-forward" size={20} color="#fff" />
+            </View>
+          </Tap>
 
           {shortcuts.length > 0 && (
             <View>
               {shortcuts.map((s, i) => (
-                <Pressable key={s.key} onPress={() => goTo(s.spot)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 62, borderTopWidth: i ? 1 : 0, borderColor: colors.line, opacity: pressed ? 0.6 : 1 })}>
-                  <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line }}>
+                <Tap key={s.key} onPress={() => goTo(s.spot)} scale={0.98} style={{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 62, borderTopWidth: i ? 1 : 0, borderColor: colors.line }}>
+                  <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" }}>
                     <Ionicons name={s.icon} size={19} color={colors.ink2} />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -171,7 +188,7 @@ export default function Home() {
                     <Text numberOfLines={1} style={{ fontSize: 13, color: colors.muted }}>{s.sub}</Text>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={colors.lineStrong} />
-                </Pressable>
+                </Tap>
               ))}
             </View>
           )}
@@ -179,22 +196,23 @@ export default function Home() {
           <Text style={{ fontSize: 17, fontWeight: "800", color: colors.ink, marginTop: 2 }}>What are you sending?</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             {SERVICES.map((sv) => (
-              <Pressable
-                key={sv.cls}
+              <View key={sv.cls} style={{ width: "48.5%" }}>
+              <Tap
                 onPress={() => {
                   set({ vehicle: sv.cls, packageSize: sv.size, helpers: sv.cls === "truck" ? 2 : 0 });
                   search();
                 }}
-                style={({ pressed }) => ({ width: "48.5%", height: 124, backgroundColor: sv.tint, borderRadius: 22, padding: 14, overflow: "hidden", transform: [{ scale: pressed ? 0.97 : 1 }] })}
+                style={{ width: "100%", height: 128, backgroundColor: sv.tint, borderRadius: 24, padding: 15, overflow: "hidden" }}
               >
                 <Text style={{ fontWeight: "800", fontSize: 16, color: colors.ink }}>{sv.title}</Text>
                 <Text style={{ color: colors.ink2, fontSize: 13 }}>{sv.sub}</Text>
-                <Image source={sv.art} style={{ position: "absolute", right: -6, bottom: -6, width: 104, height: 88 }} contentFit="contain" />
-              </Pressable>
+                <Image source={sv.art} style={{ position: "absolute", right: -6, bottom: -6, width: 108, height: 92 }} contentFit="contain" />
+              </Tap>
+              </View>
             ))}
           </View>
         </ScrollView>
-      </View>
+      </Animated.View>
     </View>
   );
 }

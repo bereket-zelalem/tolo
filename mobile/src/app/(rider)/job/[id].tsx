@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Linking, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { MapView, type MapMarker } from "@/components/map-view";
-import { Button, Card, ErrorText, Muted } from "@/components/ui";
+import { Button, Card, ErrorText, Muted, Tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { birr, displayPhone, km, VEHICLE_LABEL } from "@/lib/format";
 import { colors, shadow } from "@/lib/theme";
@@ -59,9 +59,9 @@ export default function JobScreen() {
       <View style={{ height: "45%" }}>
         <MapView markers={markers} line />
         <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 16 }}>
-          <Pressable onPress={() => router.back()} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
+          <Tap onPress={() => router.back()} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
             <Ionicons name="arrow-back" size={22} color={colors.ink} />
-          </Pressable>
+          </Tap>
         </SafeAreaView>
       </View>
       <ScrollView style={{ flex: 1, marginTop: -20, backgroundColor: colors.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28 }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
