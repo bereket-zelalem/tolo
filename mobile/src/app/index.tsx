@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { Redirect, router } from "expo-router";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button } from "@/components/ui";
+import { Button, Logo } from "@/components/ui";
 import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
 
@@ -21,10 +21,7 @@ export default function Welcome() {
     <View style={{ flex: 1, backgroundColor: colors.brand }}>
       <SafeAreaView style={{ flex: 1 }}>
         <View style={{ paddingHorizontal: 24, paddingTop: 12, flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: colors.brand, fontWeight: "800", fontSize: 18 }}>T</Text>
-          </View>
-          <Text style={{ color: "#fff", fontSize: 20, fontWeight: "700" }}>Tolo</Text>
+          <Logo light size={36} />
           <Pressable onPress={() => router.push("/settings")} style={{ marginLeft: "auto", padding: 8 }}>
             <Text style={{ color: "rgba(255,255,255,.7)", fontSize: 13 }}>Server</Text>
           </Pressable>

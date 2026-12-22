@@ -128,12 +128,14 @@ export const VEHICLE_LABEL: Record<VehicleClass, string> = {
 export function Logo({ className, light }: { className?: string; light?: boolean }) {
   return (
     <span className={cx("inline-flex items-center gap-2 font-semibold tracking-tight", light ? "text-white" : "text-ink", className)}>
-      <svg viewBox="0 0 28 28" className="size-7" aria-hidden>
-        <rect width="28" height="28" rx="8" fill="#0d6e4f" />
-        <path d="M7 10h14M14 10v11" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="21" cy="19.5" r="2.5" fill="#f2b01e" />
+      {/* A lowercase t drawn as a route, ending at the drop-off. */}
+      <svg viewBox="0 0 64 64" className="size-8" aria-hidden>
+        <rect width="64" height="64" rx="18" fill={light ? "#fff" : "#0d6e4f"} />
+        <path d="M25 13v25a11 11 0 0 0 11 11h1" fill="none" stroke={light ? "#0d6e4f" : "#fff"} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M15 25h22" fill="none" stroke={light ? "#0d6e4f" : "#fff"} strokeWidth="8" strokeLinecap="round" />
+        <circle cx="49.5" cy="49" r="5.5" fill="#f2b01e" />
       </svg>
-      <span className="text-[17px]">Tolo</span>
+      <span className="text-[19px] font-extrabold tracking-[-0.03em]">tolo</span>
     </span>
   );
 }

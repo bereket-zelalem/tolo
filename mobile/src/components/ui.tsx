@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
+import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { colors, radius, shadow } from "@/lib/theme";
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -118,3 +119,20 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: "600", color: colors.ink2 },
   input: { height: 54, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.card, paddingHorizontal: 14, fontSize: 16, color: colors.ink },
 });
+
+/** Tolo mark: a lowercase t drawn as a route, ending at the drop-off. */
+export function Logo({ size = 34, light, word = true }: { size?: number; light?: boolean; word?: boolean }) {
+  const bg = light ? "#fff" : colors.brand;
+  const fg = light ? colors.brand : "#fff";
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <Svg width={size} height={size} viewBox="0 0 64 64">
+        <Rect width={64} height={64} rx={18} fill={bg} />
+        <Path d="M25 13v25a11 11 0 0 0 11 11h1" fill="none" stroke={fg} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M15 25h22" fill="none" stroke={fg} strokeWidth={8} strokeLinecap="round" />
+        <Circle cx={49.5} cy={49} r={5.5} fill={colors.sun} />
+      </Svg>
+      {word && <Text style={{ fontSize: size * 0.62, fontWeight: "800", letterSpacing: -0.6, color: light ? "#fff" : colors.ink }}>tolo</Text>}
+    </View>
+  );
+}

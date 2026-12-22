@@ -87,21 +87,22 @@ export default function Track() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ height: "46%" }}>
+      <View style={{ height: "55%" }}>
         <MapView markers={markers} line />
         <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 16 }}>
-          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/(customer)/(tabs)"))} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/(customer)/(tabs)"))} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
             <Ionicons name="arrow-back" size={22} color={colors.ink} />
           </Pressable>
         </SafeAreaView>
       </View>
-      <ScrollView style={{ flex: 1, marginTop: -24, backgroundColor: colors.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24 }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <ScrollView style={{ flex: 1, marginTop: -24, backgroundColor: colors.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28 }} contentContainerStyle={{ padding: 18, gap: 14, paddingBottom: 40 }}>
+        <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: colors.lineStrong, alignSelf: "center", marginTop: -6 }} />
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View>
-            <Text style={{ fontSize: 22, fontWeight: "800", color: colors.ink }}>{STATUS_LABEL[order.status]}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 26, fontWeight: "800", color: colors.ink, letterSpacing: -0.5 }}>{headline(order.status, order.etaMinutes)}</Text>
             <Muted>
               {order.code} · {VEHICLE_LABEL[order.vehicleClass]}
-              {live ? ` · about ${minutes(order.etaMinutes)}` : ""}
+              {live ? ` · ${STATUS_LABEL[order.status]}` : ""}
             </Muted>
           </View>
           <StatusPill status={order.status} label={order.paymentStatus === "paid" ? "Paid" : order.paymentMethod === "cash" ? "Cash" : "Unpaid"} />
@@ -123,18 +124,34 @@ export default function Track() {
           </Card>
         )}
 
+        {order.status === "placed" && (
+          <Card style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <ActivityIndicator color={colors.brand} />
+            <Text style={{ flex: 1, color: colors.ink2, fontSize: 15 }}>Matching you with the nearest {VEHICLE_LABEL[order.vehicleClass].toLowerCase()} rider…</Text>
+          </Card>
+        )}
+
         {order.driver && live && (
-          <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.brandSoft, alignItems: "center", justifyContent: "center" }}>
-              <VehicleGlyph cls={order.vehicleClass} color={colors.brand} size={22} />
+          <Card style={{ gap: 14 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brandSoft, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontSize: 20, fontWeight: "800", color: colors.brand }}>{order.driver.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</Text>
+                <View style={{ position: "absolute", right: -4, bottom: -4, width: 26, height: 26, borderRadius: 13, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line }}>
+                  <VehicleGlyph cls={order.vehicleClass} color={colors.brand} size={14} />
+                </View>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: "800", fontSize: 17 }}>{order.driver.name}</Text>
+                <Text style={{ color: colors.muted, fontSize: 14 }}>{order.driver.vehicleModel}</Text>
+              </View>
+              <View style={{ backgroundColor: colors.sunSoft, borderWidth: 1.5, borderColor: colors.sun, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 }}>
+                <Text style={{ fontWeight: "800", fontSize: 15, letterSpacing: 0.5 }}>{order.driver.plate}</Text>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: "700", fontSize: 16 }}>{order.driver.name}</Text>
-              <Text style={{ color: colors.muted }}>{order.driver.vehicleModel} · {order.driver.plate}</Text>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Button title="Call" icon="call" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${order.driver!.phone}`)} />
+              <Button title="Message" icon="chatbubble-ellipses-outline" variant="secondary" style={{ flex: 1 }} onPress={() => Linking.openURL(`sms:${order.driver!.phone}`)} />
             </View>
-            <Pressable onPress={() => Linking.openURL(`tel:${order.driver!.phone}`)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" }}>
-              <Ionicons name="call" size={20} color="#fff" />
-            </Pressable>
           </Card>
         )}
 
@@ -167,7 +184,7 @@ export default function Track() {
 
         <Card style={{ gap: 12 }}>
           <Stop color={colors.brand} letter="A" title={order.pickup.label} sub={order.pickup.details} />
-          <Stop color={colors.ink} letter="B" title={order.dropoff.label} sub={`${order.dropoff.details} · ${order.recipientName}, ${displayPhone(order.recipientPhone)}`} />
+          <Stop color={colors.ink} letter="B" title={order.dropoff.label} sub={[order.dropoff.details, `${order.recipientName}, ${displayPhone(order.recipientPhone)}`].filter(Boolean).join(" · ")} />
         </Card>
 
         <Card style={{ gap: 8 }}>
@@ -209,9 +226,29 @@ function Stop({ color, letter, title, sub }: { color: string; letter: string; ti
         <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800" }}>{letter}</Text>
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: "700" }}>{title}</Text>
-        <Text style={{ color: colors.muted, fontSize: 13 }}>{sub}</Text>
+        <Text style={{ fontWeight: "700", fontSize: 15 }}>{title}</Text>
+        {!!sub && <Text style={{ color: colors.muted, fontSize: 13 }}>{sub}</Text>}
       </View>
     </View>
   );
+}
+
+function headline(status: string, eta: number) {
+  switch (status) {
+    case "pending_payment":
+      return "Waiting for payment";
+    case "placed":
+      return "Finding a rider";
+    case "assigned":
+    case "en_route_pickup":
+      return "Rider on the way";
+    case "picked_up":
+      return `Arriving in ${minutes(eta)}`;
+    case "delivered":
+      return "Delivered";
+    case "cancelled":
+      return "Cancelled";
+    default:
+      return STATUS_LABEL[status as keyof typeof STATUS_LABEL] ?? status;
+  }
 }
