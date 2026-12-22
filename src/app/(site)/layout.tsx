@@ -3,11 +3,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LangToggle } from "@/components/site/lang-toggle";
 import { Logo } from "@/components/ui";
+import { currentCustomer } from "@/lib/customers";
 import { getDict } from "@/lib/lang";
+import { CircleUserRound } from "lucide-react";
 
 async function Header() {
   await io();
   const { lang, t } = await getDict();
+  const customer = await currentCustomer();
   return (
     <header className="sticky top-0 z-[1000] border-b border-line bg-paper/90 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
@@ -25,6 +28,10 @@ async function Header() {
             {t.nav_riders}
           </Link>
           <LangToggle lang={lang} />
+          <Link href="/account" className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-card px-3 py-1.5 text-ink hover:border-ink/40">
+            <CircleUserRound className="size-4" />
+            <span className="hidden sm:inline">{customer ? customer.name.split(" ")[0] || t.nav_account : t.nav_signin}</span>
+          </Link>
         </nav>
       </div>
     </header>

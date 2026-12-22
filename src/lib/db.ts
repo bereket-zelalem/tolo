@@ -135,6 +135,42 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS messages_created ON messages(created_at);
 
+-- Customers sign in with their phone number and a one-time SMS code; no passwords.
+CREATE TABLE IF NOT EXISTS customers (
+  id INTEGER PRIMARY KEY,
+  phone TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  last_seen_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS customer_codes (
+  phone TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS customer_codes_phone ON customer_codes(phone, created_at);
+
+CREATE TABLE IF NOT EXISTS customer_sessions (
+  token TEXT PRIMARY KEY,
+  customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS customer_places (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  tag TEXT NOT NULL,
+  label TEXT NOT NULL,
+  context TEXT NOT NULL DEFAULT '',
+  details TEXT NOT NULL DEFAULT '',
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -167,10 +203,17 @@ function open() {
   return db;
 }
 
-const globalForDb = globalThis as unknown as { __toloDb?: DatabaseSync };
+const globalForDb = globalThis as unknown as { __toloDb?: DatabaseSync; __toloSchema?: string };
 
 export function db(): DatabaseSync {
-  if (!globalForDb.__toloDb) globalForDb.__toloDb = open();
+  if (!globalForDb.__toloDb) {
+    globalForDb.__toloDb = open();
+    globalForDb.__toloSchema = SCHEMA;
+  } else if (globalForDb.__toloSchema !== SCHEMA) {
+    // Dev hot reload kept an old connection; bring new tables in (the schema is idempotent).
+    globalForDb.__toloDb.exec(SCHEMA);
+    globalForDb.__toloSchema = SCHEMA;
+  }
   return globalForDb.__toloDb;
 }
 

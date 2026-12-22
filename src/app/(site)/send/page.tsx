@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SendFlow } from "@/components/site/send-flow";
 import { Skeleton } from "@/components/ui";
+import { currentCustomer, listPlaces } from "@/lib/customers";
 import { listVehicleClasses } from "@/lib/fleet";
+import { displayPhone } from "@/lib/format";
 import { getDict } from "@/lib/lang";
 import { PACKAGE_SIZES, VEHICLE_CLASSES, type PackageSize, type VehicleClass } from "@/lib/types";
 
@@ -23,5 +25,19 @@ async function Send({ searchParams }: { searchParams: PageProps<"/send">["search
   const { lang, t } = await getDict();
   const vehicle = VEHICLE_CLASSES.includes(sp.vehicle as VehicleClass) ? (sp.vehicle as VehicleClass) : undefined;
   const size = PACKAGE_SIZES.includes(sp.size as PackageSize) ? (sp.size as PackageSize) : undefined;
-  return <SendFlow t={t} lang={lang} classes={listVehicleClasses({ activeOnly: true })} initialVehicle={vehicle} initialSize={size} />;
+  const customer = await currentCustomer();
+  const saved = customer
+    ? listPlaces(customer.id).map((p) => ({ name: p.label, context: p.context, lat: p.lat, lng: p.lng, details: p.details, tag: p.tag }))
+    : [];
+  return (
+    <SendFlow
+      t={t}
+      lang={lang}
+      classes={listVehicleClasses({ activeOnly: true })}
+      initialVehicle={vehicle}
+      initialSize={size}
+      saved={saved}
+      account={customer ? { name: customer.name, phone: displayPhone(customer.phone) } : null}
+    />
+  );
 }

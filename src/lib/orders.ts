@@ -9,11 +9,11 @@ import { classCanCarry, quote } from "./pricing";
 import type { Order, OrderEvent, OrderStatus, PackageSize, PaymentMethod, Place, VehicleClass } from "./types";
 import { ACTIVE_STATUSES } from "./types";
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 
 export class OrderError extends Error {}
 
-function toOrder(r: Row): Order {
+export function toOrder(r: Row): Order {
   return {
     id: r.id as number,
     code: r.code as string,
