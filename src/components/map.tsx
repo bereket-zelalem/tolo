@@ -3,6 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import type * as Leaflet from "leaflet";
 import { useEffect, useRef } from "react";
+import { cx } from "@/components/ui";
 import { ADDIS_CENTER } from "@/lib/geo";
 import type { DriverStatus, VehicleClass } from "@/lib/types";
 
@@ -193,4 +194,123 @@ export function PinPicker({
   }, [value.lat, value.lng]);
 
   return <div ref={el} className={className} />;
+}
+
+/**
+ * Ride-hailing style picker: the pin stays in the middle and the map moves under it.
+ * The map can't be panned outside the Addis service area.
+ */
+export function CenterPinMap({
+  active,
+  pickup,
+  dropoff,
+  focus,
+  onCenter,
+  onMoving,
+  className,
+  children,
+}: {
+  active: "pickup" | "dropoff";
+  pickup: { lat: number; lng: number } | null;
+  dropoff: { lat: number; lng: number } | null;
+  /** Change `seq` to move the map programmatically (search result, GPS). */
+  focus: { lat: number; lng: number; seq: number } | null;
+  onCenter: (p: { lat: number; lng: number }) => void;
+  onMoving?: (moving: boolean) => void;
+  className?: string;
+  children?: React.ReactNode;
+}) {
+  const el = useRef<HTMLDivElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
+  const state = useRef<{ L?: typeof Leaflet; map?: Leaflet.Map; layer?: Leaflet.LayerGroup; intent?: boolean }>({});
+  const cb = useRef({ onCenter, onMoving });
+  useEffect(() => {
+    cb.current = { onCenter, onMoving };
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    let observer: ResizeObserver | undefined;
+    (async () => {
+      const L = await import("leaflet");
+      const { SERVICE_BOUNDS } = await import("@/lib/geo");
+      if (cancelled || !el.current || state.current.map) return;
+      const bounds = L.latLngBounds([SERVICE_BOUNDS.minLat, SERVICE_BOUNDS.minLng], [SERVICE_BOUNDS.maxLat, SERVICE_BOUNDS.maxLng]);
+      const start = focus ?? (active === "pickup" ? pickup : dropoff) ?? { lat: ADDIS_CENTER[0], lng: ADDIS_CENTER[1] };
+      const map = L.map(el.current, { zoomControl: false, maxBounds: bounds, maxBoundsViscosity: 1, minZoom: 11 }).setView([start.lat, start.lng], 16);
+      L.control.zoom({ position: "bottomright" }).addTo(map);
+      L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19, bounds }).addTo(map);
+      state.current = { L, map, layer: L.layerGroup().addTo(map) };
+      // Only drags and programmatic moves set a spot; resizes and stray zooms don't.
+      map.on("dragstart", () => (state.current.intent = true));
+      map.on("movestart", () => {
+        pinRef.current?.classList.add("is-lifted");
+        cb.current.onMoving?.(true);
+      });
+      map.on("moveend", () => {
+        pinRef.current?.classList.remove("is-lifted");
+        const c = map.getCenter();
+        cb.current.onMoving?.(false);
+        if (!state.current.intent) return;
+        state.current.intent = false;
+        cb.current.onCenter({ lat: c.lat, lng: c.lng });
+      });
+      observer = new ResizeObserver(() => map.invalidateSize());
+      observer.observe(el.current);
+      drawOthers();
+    })();
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      state.current.map?.remove();
+      state.current = {};
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function drawOthers() {
+    const { L, layer } = state.current;
+    if (!L || !layer) return;
+    layer.clearLayers();
+    // The spot being edited is the centre pin; show the other end as a normal marker plus a dashed line.
+    const other = active === "pickup" ? dropoff : pickup;
+    const otherKind = active === "pickup" ? "dropoff" : "pickup";
+    if (other) {
+      L.marker([other.lat, other.lng], { icon: iconFor(L, { id: otherKind, kind: otherKind, lat: other.lat, lng: other.lng }), interactive: false }).addTo(layer);
+    }
+  }
+  useEffect(drawOthers);
+
+  useEffect(() => {
+    const { map } = state.current;
+    if (!map || !focus) return;
+    const c = map.getCenter();
+    if (Math.abs(c.lat - focus.lat) < 1e-6 && Math.abs(c.lng - focus.lng) < 1e-6) {
+      cb.current.onCenter({ lat: focus.lat, lng: focus.lng });
+      return;
+    }
+    state.current.intent = true;
+    map.flyTo([focus.lat, focus.lng], Math.max(map.getZoom(), 16), { duration: 0.6 });
+  }, [focus?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className={cx("relative isolate overflow-hidden", className)}>
+      <div ref={el} className="absolute inset-0 z-0" />
+      <div ref={pinRef} className="tolo-center-pin pointer-events-none absolute left-1/2 top-1/2 z-[500]" aria-hidden>
+        <div className="tolo-center-pin__body">{markerHtmlNode(active)}</div>
+        <span className="tolo-center-pin__shadow" />
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function markerHtmlNode(kind: "pickup" | "dropoff") {
+  const bg = kind === "pickup" ? "#0d6e4f" : "#14161a";
+  return (
+    <svg width="40" height="52" viewBox="0 0 28 36" style={{ filter: "drop-shadow(0 4px 6px rgba(0,0,0,.25))" }}>
+      <path d="M14 35s12-11.2 12-21A12 12 0 0 0 2 14c0 9.8 12 21 12 21z" fill={bg} stroke="#fff" strokeWidth="2" />
+      <circle cx="14" cy="14" r="4.5" fill="#fff" />
+    </svg>
+  );
 }

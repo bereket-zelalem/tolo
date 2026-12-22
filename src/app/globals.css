@@ -71,3 +71,10 @@ body {
 .tolo-pulse {
   animation: tolo-pulse 1.8s ease-out infinite;
 }
+
+/* Centre pin for the ride-hailing style picker */
+.tolo-center-pin { width: 40px; height: 52px; margin-left: -20px; margin-top: -52px; }
+.tolo-center-pin__body { transition: transform 160ms ease; }
+.tolo-center-pin__shadow { position: absolute; left: 50%; bottom: -3px; width: 12px; height: 5px; margin-left: -6px; border-radius: 50%; background: rgba(0,0,0,.28); transition: transform 160ms ease, opacity 160ms ease; }
+.tolo-center-pin.is-lifted .tolo-center-pin__body { transform: translateY(-10px); }
+.tolo-center-pin.is-lifted .tolo-center-pin__shadow { transform: scale(1.6); opacity: .5; }

@@ -1,24 +1,16 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Banknote, Check, Clock, LocateFixed, Minus, Plus, Route, Smartphone, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowRight, Banknote, Check, Clock, Minus, Plus, Route, Smartphone, Wallet } from "lucide-react";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { placeOrder } from "@/app/actions/customer";
 import type { VehicleQuote } from "@/app/api/quote/route";
-import { PinPicker } from "@/components/map";
-import { Button, Card, cx, Field, Input, Select, Textarea, VehicleIcon } from "@/components/ui";
+import { emptySpot, isSet, rememberPlaces, RoutePicker, type SavedPlace, type Spot } from "@/components/site/route-picker";
+import { Button, Card, cx, Field, Input, Textarea, VehicleIcon } from "@/components/ui";
 import { formatBirr, formatKm, formatMinutes, normalizePhone } from "@/lib/format";
-import { AREAS, inServiceArea, nearestArea } from "@/lib/geo";
 import type { Dict, Lang } from "@/lib/i18n";
 import { classCanCarry, PACKAGE_SIZE_INFO } from "@/lib/pricing";
 import { PACKAGE_SIZES, type PackageSize, type PaymentMethod, type VehicleClass, type VehicleClassConfig } from "@/lib/types";
 
-interface Spot {
-  areaId: string;
-  lat: number;
-  lng: number;
-  details: string;
-}
-const emptySpot = (): Spot => ({ areaId: "", lat: 0, lng: 0, details: "" });
 
 const PAYMENT_OPTIONS: Array<{ id: PaymentMethod; name: string; icon: typeof Wallet }> = [
   { id: "telebirr", name: "telebirr", icon: Smartphone },
@@ -35,15 +27,19 @@ export function SendFlow({
   classes,
   initialVehicle,
   initialSize,
+  saved = [],
+  account,
 }: {
   t: Dict;
   lang: Lang;
   classes: VehicleClassConfig[];
   initialVehicle?: VehicleClass;
   initialSize?: PackageSize;
+  saved?: SavedPlace[];
+  /** Signed-in customer, used to prefill the sender. */
+  account?: { name: string; phone: string } | null;
 }) {
   const [step, setStep] = useState(0);
-  const [editing, setEditing] = useState<"pickup" | "dropoff">("pickup");
   const [pickup, setPickup] = useState<Spot>(emptySpot);
   const [dropoff, setDropoff] = useState<Spot>(emptySpot);
   const [packageSize, setPackageSize] = useState<PackageSize>(initialSize ?? (initialVehicle === "truck" ? "household" : initialVehicle === "car" ? "large" : "small"));
@@ -56,7 +52,7 @@ export function SendFlow({
   const [floorsDropoff, setFloorsDropoff] = useState(0);
   const [when, setWhen] = useState<"now" | "later">("now");
   const [scheduledAt, setScheduledAt] = useState("");
-  const [sender, setSender] = useState({ name: "", phone: "" });
+  const [sender, setSender] = useState(account ? { name: account.name, phone: account.phone } : { name: "", phone: "" });
   const [recipient, setRecipient] = useState({ name: "", phone: "" });
   const [notes, setNotes] = useState("");
   const [payment, setPayment] = useState<PaymentMethod>("telebirr");
@@ -66,11 +62,7 @@ export function SendFlow({
   const [touched, setTouched] = useState(false);
   const [submitting, startSubmit] = useTransition();
 
-  const areaName = (id: string) => {
-    const a = AREAS.find((x) => x.id === id);
-    return a ? (lang === "am" ? a.am : a.en) : "";
-  };
-  const routeReady = !!pickup.areaId && !!dropoff.areaId;
+  const routeReady = isSet(pickup) && isSet(dropoff);
 
   // Live quotes for every vehicle class whenever the trip changes.
   useEffect(() => {
@@ -115,33 +107,12 @@ export function SendFlow({
   const setSpot = (which: "pickup" | "dropoff", patch: Partial<Spot>) =>
     (which === "pickup" ? setPickup : setDropoff)((s) => ({ ...s, ...patch }));
 
-  const chooseArea = (which: "pickup" | "dropoff", id: string) => {
-    const a = AREAS.find((x) => x.id === id);
-    if (!a) return setSpot(which, { areaId: "" });
-    setSpot(which, { areaId: id, lat: a.lat, lng: a.lng });
-    setEditing(which);
-  };
-
-  const locate = (which: "pickup" | "dropoff") => {
-    if (!navigator.geolocation) return setError("Location isn't available on this device.");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude: lat, longitude: lng } = pos.coords;
-        if (!inServiceArea(lat, lng)) return setError("You seem to be outside Addis Ababa. Choose an area instead.");
-        setSpot(which, { areaId: nearestArea(lat, lng).id, lat, lng });
-        setEditing(which);
-      },
-      () => setError("We couldn't get your location. Choose an area instead."),
-      { enableHighAccuracy: true, timeout: 10_000 },
-    );
-  };
-
   // ---- per-step validation -------------------------------------------------
   const stepErrors = useMemo(() => {
     const e: Record<string, string> = {};
     if (step === 0) {
-      if (!pickup.areaId) e.pickupArea = t.required;
-      if (!dropoff.areaId) e.dropoffArea = t.required;
+      if (!isSet(pickup)) e.pickup = t.required;
+      if (!isSet(dropoff)) e.dropoff = t.required;
       if (pickup.details.trim().length < 3) e.pickupDetails = t.required;
       if (dropoff.details.trim().length < 3) e.dropoffDetails = t.required;
     }
@@ -163,7 +134,10 @@ export function SendFlow({
   const next = () => {
     setTouched(true);
     setError(null);
-    if (Object.keys(stepErrors).length) return;
+    if (Object.keys(stepErrors).length) {
+      if (step === 0) setError(stepErrors.pickup || stepErrors.dropoff ? t.route_missing : t.landmark_missing);
+      return;
+    }
     if (step === 1 && when === "later" && Date.parse(scheduledAt) < Date.now()) {
       setError("Pick a time in the future.");
       return;
@@ -191,9 +165,10 @@ export function SendFlow({
       try {
         localStorage.setItem(SENDER_KEY, JSON.stringify(sender));
       } catch {}
+      rememberPlaces(pickup, dropoff);
       const res = await placeOrder({
-        pickup: { label: AREAS.find((a) => a.id === pickup.areaId)!.en, details: pickup.details, lat: pickup.lat, lng: pickup.lng },
-        dropoff: { label: AREAS.find((a) => a.id === dropoff.areaId)!.en, details: dropoff.details, lat: dropoff.lat, lng: dropoff.lng },
+        pickup: { label: pickup.label, details: pickup.details, lat: pickup.lat, lng: pickup.lng },
+        dropoff: { label: dropoff.label, details: dropoff.details, lat: dropoff.lat, lng: dropoff.lng },
         packageSize,
         vehicleClass: chosen,
         itemDescription,
@@ -216,7 +191,6 @@ export function SendFlow({
   };
 
   const steps = [t.step_route, t.step_item, t.step_contacts, t.step_review];
-  const editingSpot = editing === "pickup" ? pickup : dropoff;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -242,88 +216,18 @@ export function SendFlow({
         ))}
       </ol>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div className={cx("grid gap-6", step > 0 && "lg:grid-cols-[1fr_340px]")}>
         <div className="min-w-0 space-y-6">
           {step === 0 && (
-            <>
-              {(["pickup", "dropoff"] as const).map((which) => {
-                const spot = which === "pickup" ? pickup : dropoff;
-                return (
-                  <Card key={which} className={cx("p-5 transition-shadow", editing === which && spot.areaId && "ring-2 ring-brand/20")}>
-                    <div className="mb-4 flex items-center gap-2">
-                      <span className={cx("grid size-6 place-items-center text-xs font-semibold text-white", which === "pickup" ? "rounded-full bg-brand" : "rounded-md bg-ink")}>
-                        {which === "pickup" ? "A" : "B"}
-                      </span>
-                      <h2 className="font-semibold">{which === "pickup" ? t.pickup : t.dropoff}</h2>
-                      <button type="button" onClick={() => locate(which)} className="ml-auto inline-flex items-center gap-1.5 text-sm text-brand hover:underline">
-                        <LocateFixed className="size-4" /> {t.use_location}
-                      </button>
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
-                      <Field label={t.area} error={err(which === "pickup" ? "pickupArea" : "dropoffArea")}>
-                        <Select value={spot.areaId} onChange={(e) => chooseArea(which, e.target.value)}>
-                          <option value="">{t.choose_area}</option>
-                          {[...AREAS]
-                            .sort((a, b) => (lang === "am" ? a.am.localeCompare(b.am) : a.en.localeCompare(b.en)))
-                            .map((a) => (
-                              <option key={a.id} value={a.id}>
-                                {lang === "am" ? a.am : a.en}
-                              </option>
-                            ))}
-                        </Select>
-                      </Field>
-                      <Field label={t.landmark} error={err(which === "pickup" ? "pickupDetails" : "dropoffDetails")}>
-                        <Input
-                          value={spot.details}
-                          onChange={(e) => setSpot(which, { details: e.target.value })}
-                          onFocus={() => spot.areaId && setEditing(which)}
-                          placeholder={t.landmark_ph}
-                          maxLength={200}
-                        />
-                      </Field>
-                    </div>
-                  </Card>
-                );
-              })}
-
-              {(pickup.areaId || dropoff.areaId) && (
-                <Card className="overflow-hidden">
-                  <div className="flex items-center gap-1 border-b border-line p-2">
-                    {(["pickup", "dropoff"] as const).map((which) => {
-                      const spot = which === "pickup" ? pickup : dropoff;
-                      return (
-                        <button
-                          key={which}
-                          type="button"
-                          disabled={!spot.areaId}
-                          onClick={() => setEditing(which)}
-                          className={cx("rounded-lg px-3 py-1.5 text-sm disabled:opacity-40", editing === which ? "bg-ink text-white" : "text-ink-2 hover:bg-black/5")}
-                        >
-                          {which === "pickup" ? t.pickup : t.dropoff}
-                          {spot.areaId && <span className="opacity-70"> · {areaName(spot.areaId)}</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {editingSpot.areaId ? (
-                    <PinPicker
-                      key={editing}
-                      kind={editing}
-                      value={{ lat: editingSpot.lat, lng: editingSpot.lng }}
-                      onChange={(p) => {
-                        if (!inServiceArea(p.lat, p.lng)) return setError("We currently deliver within Addis Ababa only.");
-                        setError(null);
-                        setSpot(editing, { lat: p.lat, lng: p.lng });
-                      }}
-                      className="h-72 w-full sm:h-80"
-                    />
-                  ) : (
-                    <div className="grid h-72 place-items-center text-sm text-muted">{t.choose_area}</div>
-                  )}
-                  <p className="px-4 py-2.5 text-xs text-muted">{t.map_hint}</p>
-                </Card>
-              )}
-            </>
+            <RoutePicker
+              t={t}
+              pickup={pickup}
+              dropoff={dropoff}
+              setSpot={setSpot}
+              saved={saved}
+              errors={touched ? { pickup: stepErrors.pickup, dropoff: stepErrors.dropoff, pickupDetails: stepErrors.pickupDetails, dropoffDetails: stepErrors.dropoffDetails } : {}}
+              onDone={next}
+            />
           )}
 
           {step === 1 && (
@@ -486,8 +390,8 @@ export function SendFlow({
           {step === 3 && (
             <>
               <Card className="divide-y divide-line">
-                <ReviewRow label={t.pickup} value={`${areaName(pickup.areaId)} — ${pickup.details}`} sub={`${sender.name} · ${sender.phone}`} />
-                <ReviewRow label={t.dropoff} value={`${areaName(dropoff.areaId)} — ${dropoff.details}`} sub={`${recipient.name} · ${recipient.phone}`} />
+                <ReviewRow label={t.pickup} value={`${pickup.label} — ${pickup.details}`} sub={`${sender.name} · ${sender.phone}`} />
+                <ReviewRow label={t.dropoff} value={`${dropoff.label} — ${dropoff.details}`} sub={`${recipient.name} · ${recipient.phone}`} />
                 <ReviewRow
                   label={t.what_sending}
                   value={`${itemDescription} · ${PACKAGE_SIZE_INFO[packageSize].label}${fragile ? " · fragile" : ""}`}
@@ -523,7 +427,7 @@ export function SendFlow({
 
           {error && <p className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
-          <div className="flex items-center gap-3">
+          <div className={cx("flex items-center gap-3", step === 0 && "hidden")}>
             {step > 0 && (
               <Button variant="secondary" size="lg" onClick={back} type="button">
                 <ArrowLeft className="size-4" /> {t.back}
@@ -542,7 +446,7 @@ export function SendFlow({
           </div>
         </div>
 
-        <aside className="lg:sticky lg:top-20 h-fit">
+        <aside className={cx("lg:sticky lg:top-20 h-fit", step === 0 && "hidden")}>
           <Card className="p-5">
             <div className="flex items-start gap-3 text-sm">
               <div className="mt-1 flex flex-col items-center">
@@ -551,8 +455,8 @@ export function SendFlow({
                 <span className="size-2.5 rounded-sm bg-ink" />
               </div>
               <div className="min-w-0 flex-1 space-y-5">
-                <p className={cx("truncate", !pickup.areaId && "text-muted")}>{areaName(pickup.areaId) || t.pickup}</p>
-                <p className={cx("truncate", !dropoff.areaId && "text-muted")}>{areaName(dropoff.areaId) || t.dropoff}</p>
+                <p className={cx("truncate", !isSet(pickup) && "text-muted")}>{pickup.label || t.pickup}</p>
+                <p className={cx("truncate", !isSet(dropoff) && "text-muted")}>{dropoff.label || t.dropoff}</p>
               </div>
             </div>
             {anyDistance != null && (
