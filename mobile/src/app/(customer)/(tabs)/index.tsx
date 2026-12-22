@@ -94,7 +94,10 @@ export default function Home() {
   const shortcuts = [
     ...places.map((p) => ({ key: `p${p.id}`, icon: (p.tag === "home" ? "home" : p.tag === "work" ? "briefcase" : "star") as "home", title: p.tag[0].toUpperCase() + p.tag.slice(1), sub: p.label, spot: { label: p.label, context: p.context, lat: p.lat, lng: p.lng, details: p.details } })),
     ...recents.filter((r) => !places.some((p) => p.label === r.label)).map((r, i) => ({ key: `r${i}`, icon: "time-outline" as "home", title: r.label, sub: "Recent", spot: r })),
-  ].slice(0, 3);
+  ]
+    // Never offer the pickup itself as a destination.
+    .filter((x) => !b.pickup || Math.abs(x.spot.lat - b.pickup.lat) + Math.abs(x.spot.lng - b.pickup.lng) > 0.0008)
+    .slice(0, 3);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper }}>

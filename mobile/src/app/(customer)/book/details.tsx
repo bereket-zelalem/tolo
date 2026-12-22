@@ -81,6 +81,7 @@ export default function ChooseRide() {
     );
   }
 
+  const samePlace = Math.abs(b.pickup.lat - b.dropoff.lat) + Math.abs(b.pickup.lng - b.dropoff.lng) < 0.0008;
   const selected = quotes?.find((q) => q.id === b.vehicle && q.ok) ?? quotes?.find((q) => q.ok) ?? null;
   const isTruck = selected?.id === "truck";
   const recipientOk = !someoneElse || b.recipientPhone.replace(/\D/g, "").length >= 9;
@@ -230,12 +231,12 @@ export default function ChooseRide() {
             );
           })}
         </ScrollView>
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{samePlace ? "Pickup and drop-off are the same place. Change one of them." : error}</ErrorText>
         <Button
           title={selected ? `Book ${VEHICLE_LABEL[selected.id]} · ${birr(selected.total!)}` : loading ? "Getting prices…" : "No vehicle for this trip"}
           onPress={book}
           loading={placing}
-          disabled={!selected || !me}
+          disabled={!selected || !me || samePlace}
           style={{ height: 60 }}
         />
       </View>
