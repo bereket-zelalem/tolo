@@ -2,11 +2,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { MapView, type MapMarker } from "@/components/map-view";
-import { Button, Card, ErrorText, Muted, StatusPill } from "@/components/ui";
+import { Button, Card, ErrorText, Muted } from "@/components/ui";
 import { api } from "@/lib/api";
-import { birr, displayPhone, km, STATUS_LABEL, VEHICLE_LABEL } from "@/lib/format";
+import { birr, displayPhone, km, VEHICLE_LABEL } from "@/lib/format";
 import { colors, shadow } from "@/lib/theme";
 import { useRider } from "@/lib/rider";
 
@@ -22,6 +22,7 @@ export default function JobScreen() {
   const [cash, setCash] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const insets = useSafeAreaInsets();
 
   if (!job)
     return (
@@ -55,33 +56,35 @@ export default function JobScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ height: "38%" }}>
+      <View style={{ height: "45%" }}>
         <MapView markers={markers} line />
         <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 16 }}>
-          <Pressable onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
+          <Pressable onPress={() => router.back()} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow }}>
             <Ionicons name="arrow-back" size={22} color={colors.ink} />
           </Pressable>
         </SafeAreaView>
       </View>
-      <ScrollView style={{ flex: 1, marginTop: -20, backgroundColor: colors.paper, borderTopLeftRadius: 22, borderTopRightRadius: 22 }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <StatusPill status={job.status} label={STATUS_LABEL[job.status]} />
-          <Text style={{ fontWeight: "800", fontSize: 20 }}>{birr(job.price)}</Text>
+      <ScrollView style={{ flex: 1, marginTop: -20, backgroundColor: colors.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28 }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Step n={1} label="Pickup" on={toPickup} done={!toPickup} />
+          <View style={{ flex: 1, height: 2, backgroundColor: toPickup ? colors.line : colors.brand }} />
+          <Step n={2} label="Drop-off" on={!toPickup} done={job.status === "delivered"} />
+          <Text style={{ fontWeight: "800", fontSize: 22, marginLeft: 12 }}>{birr(job.price)}</Text>
         </View>
         <Muted>
           {job.code} · {VEHICLE_LABEL[job.vehicleClass]} · {km(job.distanceKm)}
         </Muted>
 
-        <Card style={{ gap: 6, borderColor: toPickup ? colors.brand : colors.ink, borderWidth: 2 }}>
-          <Text style={{ fontSize: 12, fontWeight: "700", color: colors.muted, textTransform: "uppercase" }}>{toPickup ? "Pick up from" : "Deliver to"}</Text>
-          <Text style={{ fontWeight: "800", fontSize: 17 }}>{target.label}</Text>
-          <Text style={{ color: colors.ink2 }}>{target.details}</Text>
+        <Card style={{ gap: 6 }}>
+          <Text style={{ fontSize: 12, fontWeight: "800", color: colors.muted }}>{toPickup ? "PICK UP FROM" : "DELIVER TO"}</Text>
+          <Text style={{ fontWeight: "800", fontSize: 22, letterSpacing: -0.4 }}>{target.label}</Text>
+          {!!target.details && <Text style={{ color: colors.ink2, fontSize: 15 }}>{target.details}</Text>}
           <Text style={{ color: colors.muted }}>
             {toPickup ? job.senderName : job.recipientName} · {displayPhone(toPickup ? job.senderPhone : job.recipientPhone)}
           </Text>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 6 }}>
-            <Button title="Navigate" icon="navigate" variant="dark" style={{ flex: 1 }} onPress={() => navigate(target.lat, target.lng)} />
-            <Button title="Call" icon="call" variant="secondary" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${toPickup ? job.senderPhone : job.recipientPhone}`)} />
+            <Button title="Navigate" icon="navigate" variant="dark" style={{ flex: 1, height: 58 }} onPress={() => navigate(target.lat, target.lng)} />
+            <Button title="Call" icon="call" variant="secondary" style={{ flex: 1, height: 58 }} onPress={() => Linking.openURL(`tel:${toPickup ? job.senderPhone : job.recipientPhone}`)} />
           </View>
         </Card>
 
@@ -98,18 +101,6 @@ export default function JobScreen() {
 
         <ErrorText>{error}</ErrorText>
 
-        {job.status === "assigned" && (
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <Button
-              title="Decline"
-              variant="secondary"
-              style={{ flex: 1 }}
-              onPress={() => Alert.alert("Decline this job?", "Dispatch will offer it to another rider.", [{ text: "Keep" }, { text: "Decline", style: "destructive", onPress: () => act("decline") }])}
-            />
-            <Button title="Accept" style={{ flex: 2 }} loading={busy} onPress={() => act("accept")} />
-          </View>
-        )}
-        {job.status === "en_route_pickup" && <Button title="I've picked it up" icon="checkmark" loading={busy} onPress={() => act("pickup")} />}
         {job.status === "picked_up" && (
           <Card style={{ gap: 12 }}>
             <Text style={{ fontWeight: "700" }}>Ask the recipient for their 4-digit code</Text>
@@ -127,10 +118,37 @@ export default function JobScreen() {
                 <Switch value={cash} onValueChange={setCash} trackColor={{ true: colors.brand }} />
               </View>
             )}
-            <Button title="Complete delivery" loading={busy} disabled={code.length < 4 || (job.collectCash && !cash)} onPress={() => act("deliver", { code, cashCollected: cash })} />
           </Card>
         )}
       </ScrollView>
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: 16 + insets.bottom, backgroundColor: colors.paper, borderTopWidth: 1, borderColor: colors.line }}>
+        {job.status === "assigned" && (
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Button
+              title="Decline"
+              variant="secondary"
+              style={{ flex: 1, height: 62 }}
+              onPress={() => Alert.alert("Decline this job?", "Dispatch will offer it to another rider.", [{ text: "Keep" }, { text: "Decline", style: "destructive", onPress: () => act("decline") }])}
+            />
+            <Button title="Accept" style={{ flex: 2, height: 62 }} loading={busy} onPress={() => act("accept")} />
+          </View>
+        )}
+        {job.status === "en_route_pickup" && <Button title="I've picked it up" icon="checkmark" style={{ height: 62 }} loading={busy} onPress={() => act("pickup")} />}
+        {job.status === "picked_up" && (
+          <Button title="Complete delivery" icon="checkmark-done" style={{ height: 62 }} loading={busy} disabled={code.length < 4 || (job.collectCash && !cash)} onPress={() => act("deliver", { code, cashCollected: cash })} />
+        )}
+      </View>
+    </View>
+  );
+}
+
+function Step({ n, label, on, done }: { n: number; label: string; on: boolean; done: boolean }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: done || on ? colors.brand : colors.line, alignItems: "center", justifyContent: "center" }}>
+        {done ? <Ionicons name="checkmark" size={16} color="#fff" /> : <Text style={{ color: on ? "#fff" : colors.muted, fontWeight: "800", fontSize: 13 }}>{n}</Text>}
+      </View>
+      <Text style={{ fontWeight: on ? "800" : "600", color: on ? colors.ink : colors.muted }}>{label}</Text>
     </View>
   );
 }

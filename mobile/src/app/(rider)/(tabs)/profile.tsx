@@ -34,7 +34,6 @@ export default function Profile() {
           onPress={async () => {
             await setOnline(false).catch(() => {});
             await signOut();
-            router.replace("/");
           }}
         />
       </ScrollView>

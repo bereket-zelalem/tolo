@@ -1,11 +1,8 @@
-import { Redirect, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import { BookingProvider } from "@/lib/booking";
-import { useSession } from "@/lib/session";
 import { colors } from "@/lib/theme";
 
 export default function CustomerLayout() {
-  const { ready, mode } = useSession();
-  if (ready && mode !== "customer") return <Redirect href="/" />;
   return (
     <BookingProvider>
       <Stack

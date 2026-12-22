@@ -1,5 +1,5 @@
 import { io } from "next/cache";
-import { CheckCircle2, Phone, ShieldCheck } from "lucide-react";
+import { CheckCircle2, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -64,42 +64,41 @@ async function Track({ params, searchParams }: Pick<PageProps<"/track/[code]">, 
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-6">
-          <Card className="overflow-hidden">
-            <div className="p-5">
+          <Card className="relative overflow-hidden">
+            <LiveMap markers={markers} routes={[{ id: "trip", from: [order.pickup.lat, order.pickup.lng], to: [order.dropoff.lat, order.dropoff.lng], dashed: true }]} className="h-[440px] w-full sm:h-[520px]" />
+            {/* Status sheet over the map, like the app */}
+            <div className="absolute inset-x-3 bottom-3 z-[500] rounded-3xl bg-card/95 p-5 shadow-xl backdrop-blur sm:inset-x-4 sm:bottom-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-mono text-xs text-muted">{order.code}</p>
-                  <h1 className="mt-1 text-2xl font-semibold tracking-tight">{statusLabel}</h1>
-                  {live && order.status !== "pending_payment" && (
-                    <p className="mt-1 text-sm text-muted">
-                      {t.eta}: ~{formatMinutes(order.etaMinutes)} · {t.updated_live}
-                    </p>
-                  )}
+                  <h1 className="text-3xl font-bold tracking-tight">{headline(order.status, order.etaMinutes, statusLabel)}</h1>
+                  <p className="mt-1 text-sm text-muted">
+                    <span className="font-mono">{order.code}</span>
+                    {live && order.status !== "pending_payment" ? ` · ${statusLabel} · ${t.updated_live}` : ""}
+                  </p>
                   {order.status === "cancelled" && order.cancelReason && <p className="mt-1 text-sm text-muted">{order.cancelReason}</p>}
                 </div>
-                <span className="grid size-12 place-items-center rounded-2xl bg-paper">
+                <span className="grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand">
                   <VehicleIcon cls={order.vehicleClass} className="size-6" />
                 </span>
               </div>
               {order.status !== "cancelled" && order.status !== "pending_payment" && (
-                <div className="mt-5 grid grid-cols-4 gap-1.5">
-                  {PROGRESS.map((s, i) => (
-                    <div key={s}>
+                <div className="mt-4 grid grid-cols-4 gap-1.5">
+                  {PROGRESS.map((st, i) => (
+                    <div key={st}>
                       <div className={cx("h-1.5 rounded-full", i <= idx ? "bg-brand" : "bg-line")} />
-                      <p className={cx("mt-1.5 hidden text-xs sm:block", i <= idx ? "text-ink" : "text-muted")}>{t[`status_${s}` as keyof Dict]}</p>
+                      <p className={cx("mt-1.5 hidden text-xs sm:block", i <= idx ? "font-medium text-ink" : "text-muted")}>{t[`status_${st}` as keyof Dict]}</p>
                     </div>
                   ))}
                 </div>
               )}
               {order.status === "pending_payment" && (
                 <form action={retryPayment.bind(null, order.code)} className="mt-4">
-                  <Button size="lg">{t.complete_payment} · {formatBirr(order.price)}</Button>
+                  <Button size="lg" className="h-14 w-full">{t.complete_payment} · {formatBirr(order.price)}</Button>
                 </form>
               )}
             </div>
-            <LiveMap markers={markers} routes={[{ id: "trip", from: [order.pickup.lat, order.pickup.lng], to: [order.dropoff.lat, order.dropoff.lng], dashed: true }]} className="h-72 w-full border-t border-line sm:h-96" />
           </Card>
 
           <Card className="p-5">
@@ -122,20 +121,26 @@ async function Track({ params, searchParams }: Pick<PageProps<"/track/[code]">, 
           {driver && order.status !== "cancelled" && (
             <Card className="p-5">
               <p className="text-xs text-muted">{t.your_rider}</p>
-              <div className="mt-2 flex items-center gap-3">
-                <span className="grid size-11 place-items-center rounded-full bg-ink text-sm font-semibold text-white">
+              <div className="mt-3 flex items-center gap-3">
+                <span className="grid size-14 place-items-center rounded-full bg-brand-soft text-lg font-bold text-brand">
                   {driver.name.split(" ").map((p) => p[0]).join("").slice(0, 2)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{driver.name}</p>
-                  <p className="text-sm text-muted">{driver.vehicleModel} · <span className="font-mono">{driver.plate}</span></p>
+                  <p className="text-lg font-bold">{driver.name}</p>
+                  <p className="text-sm text-muted">{driver.vehicleModel}</p>
                 </div>
-                {order.status !== "delivered" && (
-                  <a href={`tel:${driver.phone}`} className="grid size-10 place-items-center rounded-full bg-brand text-white" aria-label={`${t.call} ${driver.name}`}>
-                    <Phone className="size-4" />
-                  </a>
-                )}
+                <span className="rounded-lg border-2 border-sun bg-sun-soft px-2.5 py-1 font-mono text-sm font-bold">{driver.plate}</span>
               </div>
+              {order.status !== "delivered" && (
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <a href={`tel:${driver.phone}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand font-semibold text-white hover:bg-brand-ink">
+                    <Phone className="size-4" /> {t.call}
+                  </a>
+                  <a href={`sms:${driver.phone}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong font-semibold hover:bg-black/5">
+                    <MessageCircle className="size-4" /> SMS
+                  </a>
+                </div>
+              )}
             </Card>
           )}
 
@@ -163,7 +168,7 @@ async function Track({ params, searchParams }: Pick<PageProps<"/track/[code]">, 
             <div className="p-5">
               <h2 className="mb-3 text-sm font-semibold">{t.details}</h2>
               <Detail label={t.pickup} value={order.pickup.label} sub={order.pickup.details} />
-              <Detail label={t.dropoff} value={order.dropoff.label} sub={`${order.dropoff.details} · ${order.recipientName}, ${displayPhone(order.recipientPhone)}`} />
+              <Detail label={t.dropoff} value={order.dropoff.label} sub={[order.dropoff.details, `${order.recipientName}, ${displayPhone(order.recipientPhone)}`].filter(Boolean).join(" · ")} />
               <Detail label={t.what_sending} value={order.itemDescription} sub={`${PACKAGE_SIZE_INFO[order.packageSize].label} · ${formatKm(order.distanceKm)}${order.fragile ? " · fragile" : ""}`} />
               {order.scheduledFor && <Detail label={t.schedule} value={formatDateTime(order.scheduledFor)} />}
             </div>
@@ -204,4 +209,11 @@ function Detail({ label, value, sub }: { label: string; value: string; sub?: str
       {sub && <p className="text-ink-2">{sub}</p>}
     </div>
   );
+}
+
+function headline(status: OrderStatus, eta: number, fallback: string) {
+  if (status === "placed") return "Finding a rider";
+  if (status === "assigned" || status === "en_route_pickup") return "Rider on the way";
+  if (status === "picked_up") return `Arriving in ${formatMinutes(eta)}`;
+  return fallback;
 }

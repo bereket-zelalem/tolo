@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Banknote, Check, Clock, Minus, Plus, Route, Smartphone, Wallet } from "lucide-react";
+import { Banknote, ChevronDown, Clock, Minus, Plus, Route, SlidersHorizontal, Smartphone, Wallet } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { placeOrder } from "@/app/actions/customer";
 import type { VehicleQuote } from "@/app/api/quote/route";
 import { emptySpot, isSet, rememberPlaces, RoutePicker, type SavedPlace, type Spot } from "@/components/site/route-picker";
-import { Button, Card, cx, Field, Input, Textarea, VehicleIcon } from "@/components/ui";
+import { Button, Card, cx, Field, Input, Textarea } from "@/components/ui";
 import { formatBirr, formatKm, formatMinutes, normalizePhone } from "@/lib/format";
 import type { Dict, Lang } from "@/lib/i18n";
 import { classCanCarry, PACKAGE_SIZE_INFO } from "@/lib/pricing";
@@ -13,11 +14,18 @@ import { PACKAGE_SIZES, type PackageSize, type PaymentMethod, type VehicleClass,
 
 
 const PAYMENT_OPTIONS: Array<{ id: PaymentMethod; name: string; icon: typeof Wallet }> = [
+  { id: "cash", name: "Cash", icon: Banknote },
   { id: "telebirr", name: "telebirr", icon: Smartphone },
   { id: "cbe_birr", name: "CBE Birr", icon: Smartphone },
   { id: "chapa", name: "Chapa", icon: Wallet },
-  { id: "cash", name: "Cash", icon: Banknote },
 ];
+
+const ART: Record<VehicleClass, string> = {
+  bicycle: "/art/rider-bicycle.webp",
+  motorbike: "/art/rider-motorbike.webp",
+  car: "/art/driver-van.webp",
+  truck: "/art/movers-truck.webp",
+};
 
 const SENDER_KEY = "tolo.sender";
 
@@ -55,7 +63,7 @@ export function SendFlow({
   const [sender, setSender] = useState(account ? { name: account.name, phone: account.phone } : { name: "", phone: "" });
   const [recipient, setRecipient] = useState({ name: "", phone: "" });
   const [notes, setNotes] = useState("");
-  const [payment, setPayment] = useState<PaymentMethod>("telebirr");
+  const [payment, setPayment] = useState<PaymentMethod>("cash");
   const [quotes, setQuotes] = useState<VehicleQuote[] | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,60 +115,62 @@ export function SendFlow({
   const setSpot = (which: "pickup" | "dropoff", patch: Partial<Spot>) =>
     (which === "pickup" ? setPickup : setDropoff)((s) => ({ ...s, ...patch }));
 
-  // ---- per-step validation -------------------------------------------------
+  // ---- validation: only the route, a vehicle and a way to reach the sender are required ----
+  const [more, setMore] = useState(false);
+  const [someoneElse, setSomeoneElse] = useState(false);
+  const [editSender, setEditSender] = useState(!account);
   const stepErrors = useMemo(() => {
     const e: Record<string, string> = {};
     if (step === 0) {
       if (!isSet(pickup)) e.pickup = t.required;
       if (!isSet(dropoff)) e.dropoff = t.required;
-      if (pickup.details.trim().length < 3) e.pickupDetails = t.required;
-      if (dropoff.details.trim().length < 3) e.dropoffDetails = t.required;
     }
     if (step === 1) {
-      if (itemDescription.trim().length < 2) e.item = t.required;
       if (!selectedQuote) e.vehicle = t.quote_error;
       if (when === "later" && !scheduledAt) e.when = t.required;
-    }
-    if (step === 2) {
       if (sender.name.trim().length < 2) e.senderName = t.required;
       if (!normalizePhone(sender.phone)) e.senderPhone = t.bad_phone;
-      if (recipient.name.trim().length < 2) e.recipientName = t.required;
-      if (!normalizePhone(recipient.phone)) e.recipientPhone = t.bad_phone;
+      if (someoneElse && !normalizePhone(recipient.phone)) e.recipientPhone = t.bad_phone;
     }
     return e;
-  }, [step, pickup, dropoff, itemDescription, selectedQuote, when, scheduledAt, sender, recipient, t]);
+  }, [step, pickup, dropoff, selectedQuote, when, scheduledAt, sender, recipient, someoneElse, t]);
   const err = (k: string) => (touched ? stepErrors[k] : undefined);
 
   const next = () => {
     setTouched(true);
     setError(null);
     if (Object.keys(stepErrors).length) {
-      if (step === 0) setError(stepErrors.pickup || stepErrors.dropoff ? t.route_missing : t.landmark_missing);
+      setError(t.route_missing);
       return;
     }
-    if (step === 1 && when === "later" && Date.parse(scheduledAt) < Date.now()) {
-      setError("Pick a time in the future.");
-      return;
-    }
-    if (step === 1 && !sender.name) {
-      // Prefill the sender from the last booking on this device.
+    // Prefill the sender from the last booking on this device.
+    if (!account && !sender.name) {
       try {
-        const saved = JSON.parse(localStorage.getItem(SENDER_KEY) ?? "null");
-        if (saved?.name) setSender(saved);
+        const last = JSON.parse(localStorage.getItem(SENDER_KEY) ?? "null");
+        if (last?.name) {
+          setSender(last);
+          setEditSender(false);
+        }
       } catch {}
     }
     setTouched(false);
-    setStep((s) => Math.min(3, s + 1));
+    setStep(1);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-  const back = () => {
-    setError(null);
-    setStep((s) => Math.max(0, s - 1));
   };
 
   const submit = () => {
-    if (!chosen) return;
+    setTouched(true);
     setError(null);
+    if (Object.keys(stepErrors).length || !chosen) {
+      if (stepErrors.senderName || stepErrors.senderPhone) setEditSender(true);
+      if (stepErrors.recipientPhone) setMore(true);
+      setError(stepErrors.vehicle ?? stepErrors.when ?? stepErrors.senderPhone ?? stepErrors.senderName ?? stepErrors.recipientPhone ?? null);
+      return;
+    }
+    if (when === "later" && Date.parse(scheduledAt) < Date.now()) {
+      setError("Pick a time in the future.");
+      return;
+    }
     startSubmit(async () => {
       try {
         localStorage.setItem(SENDER_KEY, JSON.stringify(sender));
@@ -179,8 +189,8 @@ export function SendFlow({
         floorsDropoff,
         senderName: sender.name,
         senderPhone: sender.phone,
-        recipientName: recipient.name,
-        recipientPhone: recipient.phone,
+        recipientName: someoneElse ? recipient.name : "",
+        recipientPhone: someoneElse ? recipient.phone : "",
         notes,
         paymentMethod: payment,
         scheduledFor: when === "later" && scheduledAt ? new Date(scheduledAt).toISOString() : null,
@@ -190,280 +200,209 @@ export function SendFlow({
     });
   };
 
-  const steps = [t.step_route, t.step_item, t.step_contacts, t.step_review];
+  if (step === 0)
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <RoutePicker
+          t={t}
+          pickup={pickup}
+          dropoff={dropoff}
+          setSpot={setSpot}
+          saved={saved}
+          errors={touched ? { pickup: stepErrors.pickup, dropoff: stepErrors.dropoff } : {}}
+          onDone={next}
+        />
+        {error && <p className="mt-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
+      </div>
+    );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <ol className="mb-8 flex items-center gap-2 overflow-x-auto text-sm">
-        {steps.map((label, i) => (
-          <li key={label} className="flex items-center gap-2 whitespace-nowrap">
-            <button
-              type="button"
-              disabled={i >= step}
-              onClick={() => setStep(i)}
-              className={cx(
-                "flex items-center gap-2 rounded-full px-3 py-1.5",
-                i === step ? "bg-ink text-white" : i < step ? "bg-brand-soft text-brand-ink" : "text-muted",
-              )}
-            >
-              <span className={cx("grid size-5 place-items-center rounded-full text-[11px] font-semibold", i === step ? "bg-white/20" : i < step ? "bg-brand text-white" : "border border-line-strong")}>
-                {i < step ? <Check className="size-3" /> : i + 1}
-              </span>
-              {label}
-            </button>
-            {i < steps.length - 1 && <span className="h-px w-6 bg-line-strong" />}
-          </li>
-        ))}
-      </ol>
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="min-w-0 space-y-5">
+          {/* Route summary */}
+          <Card className="divide-y divide-line">
+            {(["pickup", "dropoff"] as const).map((w) => {
+              const sp = w === "pickup" ? pickup : dropoff;
+              return (
+                <button key={w} type="button" onClick={() => setStep(0)} className="flex w-full items-center gap-4 px-5 py-4 text-left hover:bg-black/[.02]">
+                  <span className={cx("grid size-7 shrink-0 place-items-center text-xs font-bold text-white", w === "pickup" ? "rounded-full bg-brand" : "rounded-md bg-ink")}>{w === "pickup" ? "A" : "B"}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[17px] font-semibold">{sp.label}</span>
+                    {sp.details && <span className="block truncate text-sm text-muted">{sp.details}</span>}
+                  </span>
+                  <span className="text-sm font-semibold text-brand">{t.change_route}</span>
+                </button>
+              );
+            })}
+          </Card>
 
-      <div className={cx("grid gap-6", step > 0 && "lg:grid-cols-[1fr_340px]")}>
-        <div className="min-w-0 space-y-6">
-          {step === 0 && (
-            <RoutePicker
-              t={t}
-              pickup={pickup}
-              dropoff={dropoff}
-              setSpot={setSpot}
-              saved={saved}
-              errors={touched ? { pickup: stepErrors.pickup, dropoff: stepErrors.dropoff, pickupDetails: stepErrors.pickupDetails, dropoffDetails: stepErrors.dropoffDetails } : {}}
-              onDone={next}
-            />
+          <h1 className="text-2xl font-bold tracking-tight">{t.step_ride}</h1>
+          {err("vehicle") && <p className="text-sm text-danger">{err("vehicle")}</p>}
+          <div className="grid gap-3">
+            {classes.map((c) => {
+              const q = quotes?.find((x) => x.id === c.id);
+              const disabled = !q?.ok;
+              const on = chosen === c.id && !disabled;
+              const why = !classCanCarry(c.id, packageSize) ? t.too_small : q?.reason === "distance" ? t.too_far : q?.error;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => {
+                    setVehicle(c.id);
+                    if (c.id === "truck") setHelpers((h) => Math.max(h, 2));
+                  }}
+                  className={cx(
+                    "flex min-h-24 items-center gap-4 rounded-2xl border bg-card px-4 py-3 text-left transition",
+                    on ? "border-brand bg-brand-soft/70 ring-2 ring-brand" : "border-line hover:border-ink/30",
+                    disabled && "cursor-not-allowed opacity-40",
+                  )}
+                >
+                  <Image src={ART[c.id]} alt="" width={96} height={80} className="h-20 w-24 shrink-0 object-contain" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-lg font-bold">{c.name}</span>
+                    <span className="block truncate text-sm text-muted">{disabled && why ? why : q?.ok ? `${formatMinutes(q.etaMinutes!)} · ${formatKm(q.distanceKm!)}` : c.description}</span>
+                  </span>
+                  {q?.ok && <span className="text-xl font-bold tabular">{formatBirr(q.total!)}</span>}
+                </button>
+              );
+            })}
+            {!quotes && quoting && <p className="py-6 text-center text-muted">…</p>}
+          </div>
+
+          {vc && vc.helperFee > 0 && (
+            <Card className="grid gap-4 p-5 sm:grid-cols-3">
+              <Stepper label={t.helpers} value={helpers} onChange={setHelpers} max={6} hint={`${formatBirr(vc.helperFee)} / ${lang === "am" ? "ሰው" : "person"}`} />
+              {vc.perFloorFee > 0 && (
+                <>
+                  <Stepper label={t.floors_pickup} value={floorsPickup} onChange={setFloorsPickup} max={20} />
+                  <Stepper label={t.floors_dropoff} value={floorsDropoff} onChange={setFloorsDropoff} max={20} />
+                </>
+              )}
+            </Card>
           )}
 
-          {step === 1 && (
-            <>
-              <Card className="p-5">
-                <Field label={t.what_sending} error={err("item")}>
-                  <Input value={itemDescription} onChange={(e) => setItemDescription(e.target.value)} placeholder={t.item_ph} maxLength={120} />
+          <Card className="p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              {(["now", "later"] as const).map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => setWhen(w)}
+                  className={cx("inline-flex h-12 items-center gap-2 rounded-full border px-5 font-semibold", when === w ? "border-ink bg-ink text-white" : "border-line-strong hover:border-ink/40")}
+                >
+                  <Clock className="size-4" /> {w === "now" ? t.now : t.schedule}
+                </button>
+              ))}
+              {when === "later" && (
+                <Input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} className={cx("h-12 w-auto", err("when") && "border-danger")} />
+              )}
+            </div>
+          </Card>
+
+          {/* Sender: one line when we know who you are */}
+          <Card className="p-5">
+            {editSender ? (
+              <>
+                <h2 className="mb-4 font-semibold">{t.your_details}</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={t.name} error={err("senderName")}>
+                    <Input value={sender.name} onChange={(e) => setSender({ ...sender, name: e.target.value })} autoComplete="name" maxLength={60} className="h-12" />
+                  </Field>
+                  <Field label={t.phone} error={err("senderPhone")}>
+                    <Input value={sender.phone} onChange={(e) => setSender({ ...sender, phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder={t.phone_ph} maxLength={16} className="h-12" />
+                  </Field>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-muted">{t.sending_as}</span>
+                <span className="font-semibold">{sender.name} · {sender.phone}</span>
+                {!account && (
+                  <button type="button" onClick={() => setEditSender(true)} className="ml-auto text-sm font-semibold text-brand">
+                    {t.change_route}
+                  </button>
+                )}
+              </div>
+            )}
+          </Card>
+
+          <Card>
+            <button type="button" onClick={() => setMore(!more)} className="flex w-full items-center gap-4 px-5 py-4 text-left">
+              <SlidersHorizontal className="size-5 text-ink-2" />
+              <span className="flex-1">
+                <span className="block font-semibold">{t.more_options}</span>
+                <span className="block text-sm text-muted">{t.more_options_sub}</span>
+              </span>
+              <ChevronDown className={cx("size-5 text-muted transition", more && "rotate-180")} />
+            </button>
+            {more && (
+              <div className="space-y-5 border-t border-line p-5">
+                <Field label={t.what_sending}>
+                  <Input value={itemDescription} onChange={(e) => setItemDescription(e.target.value)} placeholder={t.item_ph} maxLength={120} className="h-12" />
                 </Field>
-                <div className="mt-5">
+                <div>
                   <span className="mb-2 block text-[13px] font-medium text-ink-2">{t.size}</span>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    {PACKAGE_SIZES.map((s) => (
+                  <div className="flex flex-wrap gap-2">
+                    {PACKAGE_SIZES.map((sz) => (
                       <button
-                        key={s}
+                        key={sz}
                         type="button"
                         onClick={() => {
-                          setPackageSize(s);
-                          if (s === "household") setHelpers((h) => Math.max(h, 2));
+                          setPackageSize(sz);
+                          if (sz === "household") setHelpers((h) => Math.max(h, 2));
                         }}
-                        className={cx(
-                          "rounded-xl border px-3 py-2.5 text-left transition-colors",
-                          packageSize === s ? "border-ink bg-ink text-white" : "border-line-strong bg-card hover:border-ink/40",
-                        )}
+                        className={cx("h-11 rounded-full border px-4 text-sm font-semibold", packageSize === sz ? "border-ink bg-ink text-white" : "border-line-strong hover:border-ink/40")}
                       >
-                        <span className="block text-sm font-medium">{PACKAGE_SIZE_INFO[s].label}</span>
-                        <span className={cx("block text-xs", packageSize === s ? "text-white/70" : "text-muted")}>{PACKAGE_SIZE_INFO[s].hint}</span>
+                        {PACKAGE_SIZE_INFO[sz].label}
                       </button>
                     ))}
                   </div>
                 </div>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <Field label={t.weight}>
-                    <Input type="number" inputMode="decimal" min={0} value={weightKg} onChange={(e) => setWeightKg(e.target.value)} placeholder={String(PACKAGE_SIZE_INFO[packageSize].typicalKg)} />
+                    <Input type="number" inputMode="decimal" min={0} value={weightKg} onChange={(e) => setWeightKg(e.target.value)} placeholder={String(PACKAGE_SIZE_INFO[packageSize].typicalKg)} className="h-12" />
                   </Field>
-                  <label className="flex items-center gap-3 self-end rounded-xl border border-line-strong px-3 h-11 text-sm cursor-pointer">
+                  <label className="flex h-12 cursor-pointer items-center gap-3 self-end rounded-xl border border-line-strong px-3 text-sm">
                     <input type="checkbox" checked={fragile} onChange={(e) => setFragile(e.target.checked)} className="size-4 accent-[var(--color-brand)]" />
                     {t.fragile}
                   </label>
                 </div>
-              </Card>
-
-              <Card className="p-5">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="font-semibold">{t.vehicle}</h2>
-                  {quoting && <span className="text-xs text-muted">…</span>}
-                </div>
-                {err("vehicle") && <p className="mb-3 text-sm text-danger">{err("vehicle")}</p>}
-                <div className="grid gap-2">
-                  {classes.map((c) => {
-                    const q = quotes?.find((x) => x.id === c.id);
-                    const disabled = !q?.ok;
-                    const why = !classCanCarry(c.id, packageSize) ? t.too_small : q?.reason === "distance" ? t.too_far : q?.error;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => setVehicle(c.id)}
-                        className={cx(
-                          "flex items-center gap-4 rounded-xl border p-3.5 text-left transition-colors",
-                          chosen === c.id && !disabled ? "border-brand bg-brand-soft/60 ring-1 ring-brand" : "border-line-strong hover:border-ink/40",
-                          disabled && "opacity-50 cursor-not-allowed hover:border-line-strong",
-                        )}
-                      >
-                        <span className={cx("grid size-11 place-items-center rounded-xl", chosen === c.id && !disabled ? "bg-brand text-white" : "bg-paper")}>
-                          <VehicleIcon cls={c.id} className="size-5" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-medium">{c.name}</span>
-                          <span className="block truncate text-xs text-muted">{disabled && why ? why : c.description}</span>
-                        </span>
-                        <span className="text-right">
-                          {q?.ok ? (
-                            <>
-                              <span className="block font-semibold tabular">{formatBirr(q.total!)}</span>
-                              <span className="block text-xs text-muted tabular">~{formatMinutes(q.etaMinutes!)}</span>
-                            </>
-                          ) : (
-                            <span className="text-xs text-muted">—</span>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {vc && vc.helperFee > 0 && (
-                  <div className="mt-5 grid gap-4 border-t border-line pt-5 sm:grid-cols-3">
-                    <Stepper label={t.helpers} value={helpers} onChange={setHelpers} max={6} hint={`${formatBirr(vc.helperFee)} / ${lang === "am" ? "ሰው" : "person"}`} />
-                    {vc.perFloorFee > 0 && (
-                      <>
-                        <Stepper label={t.floors_pickup} value={floorsPickup} onChange={setFloorsPickup} max={20} />
-                        <Stepper label={t.floors_dropoff} value={floorsDropoff} onChange={setFloorsDropoff} max={20} />
-                      </>
-                    )}
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input type="checkbox" checked={someoneElse} onChange={(e) => setSomeoneElse(e.target.checked)} className="mt-1 size-4 accent-[var(--color-brand)]" />
+                  <span>
+                    <span className="block font-medium">{t.someone_else}</span>
+                    <span className="block text-sm text-muted">{t.someone_else_sub}</span>
+                  </span>
+                </label>
+                {someoneElse && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label={t.name}>
+                      <Input value={recipient.name} onChange={(e) => setRecipient({ ...recipient, name: e.target.value })} autoComplete="off" maxLength={60} className="h-12" />
+                    </Field>
+                    <Field label={t.phone} error={err("recipientPhone")}>
+                      <Input value={recipient.phone} onChange={(e) => setRecipient({ ...recipient, phone: e.target.value })} inputMode="tel" autoComplete="off" placeholder={t.phone_ph} maxLength={16} className="h-12" />
+                    </Field>
                   </div>
                 )}
-              </Card>
-
-              <Card className="p-5">
-                <h2 className="mb-3 font-semibold">{t.when}</h2>
-                <div className="flex flex-wrap gap-2">
-                  {(["now", "later"] as const).map((w) => (
-                    <button
-                      key={w}
-                      type="button"
-                      onClick={() => setWhen(w)}
-                      className={cx("inline-flex items-center gap-2 rounded-xl border px-4 h-11 text-sm", when === w ? "border-ink bg-ink text-white" : "border-line-strong hover:border-ink/40")}
-                    >
-                      <Clock className="size-4" /> {w === "now" ? t.now : t.schedule}
-                    </button>
-                  ))}
-                  {when === "later" && (
-                    <Input
-                      type="datetime-local"
-                      value={scheduledAt}
-                      onChange={(e) => setScheduledAt(e.target.value)}
-                      className={cx("w-auto", err("when") && "border-danger")}
-                    />
-                  )}
-                </div>
-              </Card>
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              {(["sender", "recipient"] as const).map((who) => {
-                const v = who === "sender" ? sender : recipient;
-                const set = who === "sender" ? setSender : setRecipient;
-                return (
-                  <Card key={who} className="p-5">
-                    <h2 className="mb-4 font-semibold">{who === "sender" ? t.sender : t.recipient}</h2>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Field label={t.name} error={err(`${who}Name`)}>
-                        <Input value={v.name} onChange={(e) => set({ ...v, name: e.target.value })} autoComplete={who === "sender" ? "name" : "off"} maxLength={60} />
-                      </Field>
-                      <Field label={t.phone} error={err(`${who}Phone`)}>
-                        <Input
-                          value={v.phone}
-                          onChange={(e) => set({ ...v, phone: e.target.value })}
-                          inputMode="tel"
-                          autoComplete={who === "sender" ? "tel" : "off"}
-                          placeholder={t.phone_ph}
-                          maxLength={16}
-                        />
-                      </Field>
-                    </div>
-                  </Card>
-                );
-              })}
-              <Card className="p-5">
                 <Field label={t.notes}>
-                  <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} rows={3} />
+                  <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} rows={2} />
                 </Field>
-              </Card>
-            </>
-          )}
-
-          {step === 3 && (
-            <>
-              <Card className="divide-y divide-line">
-                <ReviewRow label={t.pickup} value={`${pickup.label} — ${pickup.details}`} sub={`${sender.name} · ${sender.phone}`} />
-                <ReviewRow label={t.dropoff} value={`${dropoff.label} — ${dropoff.details}`} sub={`${recipient.name} · ${recipient.phone}`} />
-                <ReviewRow
-                  label={t.what_sending}
-                  value={`${itemDescription} · ${PACKAGE_SIZE_INFO[packageSize].label}${fragile ? " · fragile" : ""}`}
-                  sub={`${vc?.name ?? ""}${helpers && vc?.helperFee ? ` · ${helpers} crew` : ""}${when === "later" && scheduledAt ? ` · ${new Date(scheduledAt).toLocaleString()}` : ""}`}
-                />
-              </Card>
-              <Card className="p-5">
-                <h2 className="mb-3 font-semibold">{t.payment}</h2>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {PAYMENT_OPTIONS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setPayment(p.id)}
-                      className={cx(
-                        "flex items-center gap-3 rounded-xl border p-3.5 text-left",
-                        payment === p.id ? "border-brand bg-brand-soft/60 ring-1 ring-brand" : "border-line-strong hover:border-ink/40",
-                      )}
-                    >
-                      <span className={cx("grid size-9 place-items-center rounded-lg", payment === p.id ? "bg-brand text-white" : "bg-paper")}>
-                        <p.icon className="size-4" />
-                      </span>
-                      <span>
-                        <span className="block text-sm font-medium">{p.name}</span>
-                        <span className="block text-xs text-muted">{p.id === "cash" ? t.pay_cash_hint : t.pay_wallet_hint}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </Card>
-            </>
-          )}
-
-          {error && <p className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
-
-          <div className={cx("flex items-center gap-3", step === 0 && "hidden")}>
-            {step > 0 && (
-              <Button variant="secondary" size="lg" onClick={back} type="button">
-                <ArrowLeft className="size-4" /> {t.back}
-              </Button>
+              </div>
             )}
-            {step < 3 ? (
-              <Button size="lg" onClick={next} type="button" className="ml-auto">
-                {t.continue} <ArrowRight className="size-4" />
-              </Button>
-            ) : (
-              <Button size="lg" onClick={submit} disabled={submitting || !selectedQuote} type="button" className="ml-auto">
-                {submitting ? "…" : payment === "cash" ? t.book : t.book_pay}
-                {selectedQuote && !submitting && <span className="tabular opacity-80">· {formatBirr(selectedQuote.total!)}</span>}
-              </Button>
-            )}
-          </div>
+          </Card>
         </div>
 
-        <aside className={cx("lg:sticky lg:top-20 h-fit", step === 0 && "hidden")}>
+        {/* Summary, payment and the one button */}
+        <aside className="h-fit lg:sticky lg:top-20">
           <Card className="p-5">
-            <div className="flex items-start gap-3 text-sm">
-              <div className="mt-1 flex flex-col items-center">
-                <span className="size-2.5 rounded-full bg-brand" />
-                <span className="my-1 h-8 border-l border-dashed border-line-strong" />
-                <span className="size-2.5 rounded-sm bg-ink" />
-              </div>
-              <div className="min-w-0 flex-1 space-y-5">
-                <p className={cx("truncate", !isSet(pickup) && "text-muted")}>{pickup.label || t.pickup}</p>
-                <p className={cx("truncate", !isSet(dropoff) && "text-muted")}>{dropoff.label || t.dropoff}</p>
-              </div>
-            </div>
             {anyDistance != null && (
-              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
+              <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>
                   <p className="text-xs text-muted">{t.distance}</p>
-                  <p className="font-medium tabular flex items-center gap-1"><Route className="size-3.5 text-muted" /> {formatKm(anyDistance)}</p>
+                  <p className="flex items-center gap-1 font-medium tabular"><Route className="size-3.5 text-muted" /> {formatKm(anyDistance)}</p>
                 </div>
                 {selectedQuote && (
                   <div>
@@ -485,13 +424,35 @@ export function SendFlow({
                 </ul>
                 <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3">
                   <span className="text-sm font-medium">{t.price}</span>
-                  <span className="text-2xl font-semibold tabular">{formatBirr(selectedQuote.total!)}</span>
+                  <span className="text-3xl font-bold tabular">{formatBirr(selectedQuote.total!)}</span>
                 </div>
                 {selectedQuote.peak && <p className="mt-2 text-xs text-[#8a5a00]">{t.peak}</p>}
               </div>
             ) : (
-              <p className="mt-4 border-t border-line pt-4 text-sm text-muted">{routeReady ? (quoting ? "…" : t.quote_error) : t.map_hint}</p>
+              <p className="mt-2 text-sm text-muted">{quoting ? "…" : t.quote_error}</p>
             )}
+
+            <div className="mt-5 border-t border-line pt-4">
+              <p className="mb-2 text-sm font-semibold">{t.payment}</p>
+              <div className="flex flex-wrap gap-2">
+                {PAYMENT_OPTIONS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPayment(p.id)}
+                    className={cx("inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold", payment === p.id ? "border-ink bg-ink text-white" : "border-line-strong hover:border-ink/40")}
+                  >
+                    <p.icon className="size-4" /> {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {error && <p className="mt-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
+            <Button size="lg" onClick={submit} disabled={submitting || !selectedQuote} type="button" className="mt-5 h-14 w-full text-base">
+              {submitting ? "…" : payment === "cash" ? t.book : t.book_pay}
+              {selectedQuote && !submitting && <span className="tabular opacity-80">· {formatBirr(selectedQuote.total!)}</span>}
+            </Button>
           </Card>
         </aside>
       </div>
@@ -513,16 +474,6 @@ function Stepper({ label, value, onChange, max, hint }: { label: string; value: 
         </button>
       </div>
       {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
-    </div>
-  );
-}
-
-function ReviewRow({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="px-5 py-4">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="mt-0.5 font-medium">{value}</p>
-      {sub && <p className="text-sm text-ink-2">{sub}</p>}
     </div>
   );
 }

@@ -3,11 +3,18 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { RefreshControl, SectionList, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Card, H1, Muted, StatusPill, VehicleGlyph } from "@/components/ui";
+import { Button, Card, H1, Muted, StatusPill } from "@/components/ui";
 import { api } from "@/lib/api";
 import { birr, dateTime, STATUS_LABEL } from "@/lib/format";
 import { colors } from "@/lib/theme";
 import type { CustomerOrder } from "@/lib/types";
+
+const ART: Record<string, { src: number; tint: string }> = {
+  bicycle: { src: require("../../../../assets/art/rider-bicycle.webp"), tint: "#e6f2ea" },
+  motorbike: { src: require("../../../../assets/art/rider-motorbike.webp"), tint: "#fbefcf" },
+  car: { src: require("../../../../assets/art/driver-van.webp"), tint: "#e5ebf3" },
+  truck: { src: require("../../../../assets/art/movers-truck.webp"), tint: "#ece7dc" },
+};
 
 const LIVE = ["pending_payment", "placed", "assigned", "en_route_pickup", "picked_up"];
 
@@ -35,7 +42,7 @@ export default function Orders() {
         contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 30 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={<H1 style={{ marginBottom: 6 }}>Orders</H1>}
-        renderSectionHeader={({ section }) => <Text style={{ fontWeight: "700", color: colors.muted, marginTop: 12, marginBottom: 4 }}>{section.title}</Text>}
+        renderSectionHeader={({ section }) => <Text style={{ fontWeight: "800", fontSize: 13, color: colors.muted, marginTop: 14, marginBottom: 8, letterSpacing: 0.5 }}>{section.title.toUpperCase()}</Text>}
         ListEmptyComponent={
           orders ? (
             <View style={{ alignItems: "center", gap: 10, paddingTop: 40 }}>
@@ -47,20 +54,21 @@ export default function Orders() {
           ) : undefined
         }
         renderItem={({ item: o }) => (
-          <Card onPress={() => router.push(`/(customer)/order/${o.code}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" }}>
-              <VehicleGlyph cls={o.vehicleClass} />
+          <Card onPress={() => router.push(`/(customer)/order/${o.code}`)} style={{ flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 10, padding: 12, borderRadius: 20 }}>
+            <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: ART[o.vehicleClass].tint, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+              <Image source={ART[o.vehicleClass].src} style={{ width: 58, height: 58 }} contentFit="contain" />
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text numberOfLines={1} style={{ fontWeight: "700" }}>
-                {o.direction === "incoming" ? "↙ " : ""}
-                {o.pickup.label} → {o.dropoff.label}
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text numberOfLines={1} style={{ fontWeight: "800", fontSize: 16 }}>{o.dropoff.label}</Text>
+              <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 13 }}>
+                {o.direction === "incoming" ? "To you from " : "From "}
+                {o.pickup.label}
               </Text>
-              <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 12 }}>{o.itemDescription} · {dateTime(o.createdAt)}</Text>
+              <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 12 }}>{dateTime(o.createdAt)}</Text>
             </View>
-            <View style={{ alignItems: "flex-end", gap: 4 }}>
+            <View style={{ alignItems: "flex-end", gap: 6 }}>
+              <Text style={{ fontWeight: "800", fontSize: 15 }}>{birr(o.price)}</Text>
               <StatusPill status={o.status} label={STATUS_LABEL[o.status]} />
-              <Text style={{ fontSize: 12, color: colors.muted }}>{birr(o.price)}</Text>
             </View>
           </Card>
         )}

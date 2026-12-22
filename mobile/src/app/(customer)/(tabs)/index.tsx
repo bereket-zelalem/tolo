@@ -11,11 +11,11 @@ import { currentPosition, describe } from "@/lib/location";
 import { colors, shadow } from "@/lib/theme";
 import type { CustomerOrder, SavedPlace, VehicleClass } from "@/lib/types";
 
-const SERVICES: { cls: VehicleClass; title: string; art: number; size: "envelope" | "small" | "large" | "household"; tint: string }[] = [
-  { cls: "bicycle", title: "Bike", art: require("../../../../assets/art/rider-bicycle.webp"), size: "envelope", tint: "#e6f2ea" },
-  { cls: "motorbike", title: "Moto", art: require("../../../../assets/art/rider-motorbike.webp"), size: "small", tint: "#fbefcf" },
-  { cls: "car", title: "Van", art: require("../../../../assets/art/driver-van.webp"), size: "large", tint: "#e5ebf3" },
-  { cls: "truck", title: "Move", art: require("../../../../assets/art/movers-truck.webp"), size: "household", tint: "#ece7dc" },
+const SERVICES: { cls: VehicleClass; title: string; sub: string; art: number; size: "envelope" | "small" | "large" | "household"; tint: string }[] = [
+  { cls: "bicycle", title: "Bicycle", sub: "Docs & keys", art: require("../../../../assets/art/rider-bicycle.webp"), size: "envelope", tint: "#e6f2ea" },
+  { cls: "motorbike", title: "Motorbike", sub: "Parcels", art: require("../../../../assets/art/rider-motorbike.webp"), size: "small", tint: "#fbefcf" },
+  { cls: "car", title: "Car / Van", sub: "Bulky items", art: require("../../../../assets/art/driver-van.webp"), size: "large", tint: "#e5ebf3" },
+  { cls: "truck", title: "Truck", sub: "House moves", art: require("../../../../assets/art/movers-truck.webp"), size: "household", tint: "#ece7dc" },
 ];
 
 const LIVE = ["pending_payment", "placed", "assigned", "en_route_pickup", "picked_up"];
@@ -175,20 +175,20 @@ export default function Home() {
             </View>
           )}
 
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            {SERVICES.map((s) => (
+          <Text style={{ fontSize: 17, fontWeight: "800", color: colors.ink, marginTop: 2 }}>What are you sending?</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+            {SERVICES.map((sv) => (
               <Pressable
-                key={s.cls}
+                key={sv.cls}
                 onPress={() => {
-                  set({ vehicle: s.cls, packageSize: s.size, helpers: s.cls === "truck" ? 2 : 0 });
+                  set({ vehicle: sv.cls, packageSize: sv.size, helpers: sv.cls === "truck" ? 2 : 0 });
                   search();
                 }}
-                style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] })}
+                style={({ pressed }) => ({ width: "48.5%", height: 124, backgroundColor: sv.tint, borderRadius: 22, padding: 14, overflow: "hidden", transform: [{ scale: pressed ? 0.97 : 1 }] })}
               >
-                <View style={{ width: "100%", aspectRatio: 1, borderRadius: 20, backgroundColor: s.tint, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                  <Image source={s.art} style={{ width: "92%", height: "92%" }} contentFit="contain" />
-                </View>
-                <Text style={{ fontWeight: "700", fontSize: 14, color: colors.ink }}>{s.title}</Text>
+                <Text style={{ fontWeight: "800", fontSize: 16, color: colors.ink }}>{sv.title}</Text>
+                <Text style={{ color: colors.ink2, fontSize: 13 }}>{sv.sub}</Text>
+                <Image source={sv.art} style={{ position: "absolute", right: -6, bottom: -6, width: 104, height: 88 }} contentFit="contain" />
               </Pressable>
             ))}
           </View>

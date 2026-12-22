@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -28,44 +29,44 @@ export default function Account() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: colors.brand, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: "#fff", fontSize: 22, fontWeight: "800" }}>{data?.customer.name?.[0] ?? "?"}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
+        <View style={{ backgroundColor: colors.brand, borderRadius: 28, padding: 20, overflow: "hidden", gap: 18 }}>
+          <Image source={require("../../../../assets/art/customer.webp")} style={{ position: "absolute", right: -10, top: 6, width: 90, height: 200, opacity: 0.95 }} contentFit="contain" />
+          <View style={{ paddingRight: 80, gap: 4 }}>
+            <Text style={{ color: "rgba(255,255,255,.75)", fontSize: 13, fontWeight: "700" }}>{data ? displayPhone(data.customer.phone) : ""}</Text>
             {editing !== null ? (
-              <TextInput value={editing} onChangeText={setEditing} autoFocus onSubmitEditing={saveName} onBlur={saveName} placeholder="Your name" style={{ fontSize: 22, fontWeight: "700", borderBottomWidth: 2, borderColor: colors.brand, paddingVertical: 2 }} />
+              <TextInput value={editing} onChangeText={setEditing} autoFocus onSubmitEditing={saveName} onBlur={saveName} placeholder="Your name" placeholderTextColor="rgba(255,255,255,.6)" style={{ fontSize: 26, fontWeight: "800", color: "#fff", borderBottomWidth: 2, borderColor: colors.sun, paddingVertical: 2 }} />
             ) : (
               <Pressable onPress={() => setEditing(data?.customer.name ?? "")} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <H1>{data?.customer.name || "Add your name"}</H1>
-                <Ionicons name="pencil" size={16} color={colors.muted} />
+                <Text style={{ color: "#fff", fontSize: 26, fontWeight: "800", letterSpacing: -0.5 }}>{data?.customer.name || "Add your name"}</Text>
+                <Ionicons name="pencil" size={16} color="rgba(255,255,255,.8)" />
               </Pressable>
             )}
-            <Muted>{data ? displayPhone(data.customer.phone) : ""}</Muted>
           </View>
+          {data && (
+            <View style={{ flexDirection: "row", gap: 8, paddingRight: 70 }}>
+              {[
+                ["Deliveries", String(data.stats.orders)],
+                ["Done", String(data.stats.delivered)],
+                ["Spent", birr(data.stats.spent)],
+              ].map(([k, v]) => (
+                <View key={k} style={{ flex: 1, backgroundColor: "rgba(255,255,255,.14)", borderRadius: 16, padding: 10 }}>
+                  <Text style={{ color: "rgba(255,255,255,.75)", fontSize: 11, fontWeight: "700" }}>{k}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: "#fff", fontWeight: "800", fontSize: 16, marginTop: 2 }}>{v}</Text>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
-        {data && (
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            {[
-              ["Deliveries", String(data.stats.orders)],
-              ["Completed", String(data.stats.delivered)],
-              ["Spent", birr(data.stats.spent)],
-            ].map(([k, v]) => (
-              <Card key={k} style={{ flex: 1, padding: 12 }}>
-                <Text style={{ color: colors.muted, fontSize: 12 }}>{k}</Text>
-                <Text style={{ fontWeight: "800", fontSize: 16, marginTop: 2 }}>{v}</Text>
-              </Card>
-            ))}
-          </View>
-        )}
 
         <H2>Saved places</H2>
-        <Card style={{ padding: 0 }}>
+        <Card style={{ padding: 0, borderRadius: 22 }}>
           {data?.places.map((p, i) => (
-            <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderColor: colors.line }}>
-              <Ionicons name={p.tag === "home" ? "home" : p.tag === "work" ? "briefcase" : "star"} size={20} color={colors.brand} />
+            <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, minHeight: 68, borderTopWidth: i ? 1 : 0, borderColor: colors.line }}>
+              <View style={iconDot}>
+                <Ionicons name={p.tag === "home" ? "home" : p.tag === "work" ? "briefcase" : "star"} size={19} color={colors.brand} />
+              </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: "700", textTransform: "capitalize" }}>{p.tag}</Text>
+                <Text style={{ fontWeight: "800", fontSize: 16, textTransform: "capitalize" }}>{p.tag}</Text>
                 <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 13 }}>{p.label}{p.details ? ` · ${p.details}` : ""}</Text>
               </View>
               <Pressable
@@ -81,22 +82,28 @@ export default function Account() {
               </Pressable>
             </View>
           ))}
-          <Pressable onPress={() => router.push({ pathname: "/(customer)/book/place", params: { which: "dropoff", mode: "save" } })} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderTopWidth: data?.places.length ? 1 : 0, borderColor: colors.line }}>
-            <Ionicons name="add-circle" size={20} color={colors.brand} />
-            <Text style={{ fontWeight: "600", color: colors.brand }}>Add a place</Text>
+          <Pressable onPress={() => router.push({ pathname: "/(customer)/book/place", params: { which: "dropoff", mode: "save" } })} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, minHeight: 64, borderTopWidth: data?.places.length ? 1 : 0, borderColor: colors.line }}>
+            <View style={iconDot}>
+              <Ionicons name="add" size={22} color={colors.brand} />
+            </View>
+            <Text style={{ fontWeight: "700", fontSize: 16, color: colors.brand }}>Add a place</Text>
           </Pressable>
         </Card>
 
         <H2>Help</H2>
-        <Card style={{ padding: 0 }}>
-          <Pressable onPress={() => router.push("/settings")} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
-            <Ionicons name="server-outline" size={20} color={colors.ink2} />
-            <Text style={{ flex: 1 }}>Server settings</Text>
+        <Card style={{ padding: 0, borderRadius: 22 }}>
+          <Pressable onPress={() => router.push("/settings")} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14, minHeight: 64 }}>
+            <View style={[iconDot, { backgroundColor: colors.paper }]}>
+              <Ionicons name="server-outline" size={19} color={colors.ink2} />
+            </View>
+            <Text style={{ flex: 1, fontSize: 16, fontWeight: "600" }}>Server settings</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
         </Card>
-        <Button title="Sign out" variant="secondary" onPress={async () => { await signOut(); router.replace("/"); }} />
+        <Button title="Sign out" variant="secondary" onPress={signOut} />
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const iconDot = { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.brandSoft, alignItems: "center" as const, justifyContent: "center" as const };

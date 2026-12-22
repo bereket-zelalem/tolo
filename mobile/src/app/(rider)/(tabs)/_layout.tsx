@@ -1,21 +1,13 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router/tabs";
-import { colors } from "@/lib/theme";
+import { tabIcon, useTabOptions } from "@/components/tabs";
 
 export default function RiderTabs() {
+  const options = useTabOptions();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.brand,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line, height: 64, paddingTop: 6 },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: "Jobs", tabBarIcon: ({ color, size }) => <Ionicons name="flash" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="earnings" options={{ title: "Earnings", tabBarIcon: ({ color, size }) => <Ionicons name="wallet-outline" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={color as string} size={size} /> }} />
+    <Tabs screenOptions={options}>
+      <Tabs.Screen name="index" options={{ title: "Drive", tabBarIcon: tabIcon("flash", "flash-outline") }} />
+      <Tabs.Screen name="earnings" options={{ title: "Earnings", tabBarIcon: tabIcon("wallet", "wallet-outline") }} />
+      <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: tabIcon("person", "person-outline") }} />
     </Tabs>
   );
 }
