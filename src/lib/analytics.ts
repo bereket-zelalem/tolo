@@ -132,3 +132,20 @@ export function overview() {
 }
 
 export type Overview = ReturnType<typeof overview>;
+
+/** Numbers for the public home page. */
+export function publicStats() {
+  const d = db();
+  const delivered = (d.prepare("SELECT COUNT(*) AS n FROM orders WHERE status = 'delivered'").get() as { n: number }).n;
+  const online = (d.prepare("SELECT COUNT(*) AS n FROM drivers WHERE active = 1 AND status != 'offline'").get() as { n: number }).n;
+  const times = (
+    d
+      .prepare(
+        `SELECT (julianday(delivered_at) - julianday(COALESCE(scheduled_for, created_at))) * 1440 AS m FROM orders
+         WHERE status = 'delivered' AND delivered_at > ? AND vehicle_class != 'truck' ORDER BY m`,
+      )
+      .all(new Date(Date.now() - 14 * 86400_000).toISOString()) as { m: number }[]
+  ).map((r) => r.m);
+  const median = times.length ? Math.round(times[Math.floor(times.length / 2)]) : null;
+  return { delivered, online, medianMinutes: median };
+}
