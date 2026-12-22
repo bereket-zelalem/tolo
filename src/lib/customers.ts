@@ -58,7 +58,8 @@ export function demoMode() {
   return process.env.NODE_ENV !== "production" || process.env.TOLO_DEMO === "1";
 }
 
-export async function verifyCode(rawPhone: string, code: string): Promise<Customer> {
+/** Checks the code and opens a session. The mobile app keeps the token; the web wraps it in a cookie. */
+export function verifyCodeForToken(rawPhone: string, code: string): { customer: Customer; token: string; expires: Date } {
   const phone = normalizePhone(rawPhone);
   if (!phone) throw new AccountError("That phone number isn't valid.");
   const row = db()
@@ -87,6 +88,12 @@ export async function verifyCode(rawPhone: string, code: string): Promise<Custom
   const token = randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + SESSION_DAYS * 24 * 3600_000);
   db().prepare("INSERT INTO customer_sessions (token, customer_id, expires_at) VALUES (?, ?, ?)").run(token, customer.id, expires.toISOString());
+  return { customer, token, expires };
+}
+
+/** Web sign-in: verifies the code and sets the session cookie. */
+export async function verifyCode(rawPhone: string, code: string): Promise<Customer> {
+  const { customer, token, expires } = verifyCodeForToken(rawPhone, code);
   (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", expires });
   return customer;
 }
