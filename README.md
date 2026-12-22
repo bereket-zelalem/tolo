@@ -2,6 +2,8 @@
 
 **Delivery for Addis Ababa: documents by bicycle, parcels by motorbike, bulky items by car, home moves by truck.**
 
+![Tolo: book a bicycle, motorbike, car or moving truck anywhere in Addis Ababa](docs/images/hero.webp)
+
 Tolo (ቶሎ, "quickly") is an open-source, end-to-end delivery platform built for how a city like Addis actually works: landmark-based addresses, Ethiopian mobile numbers, birr pricing, telebirr / CBE Birr / Chapa / cash payments, SMS rather than app-only notifications, and customer screens in both Amharic and English.
 
 It is one Next.js app with three products:
@@ -11,6 +13,29 @@ It is one Next.js app with three products:
 | **Customer site** (`/`) | Senders | Get a price, book, pay, and track the rider live. Amharic and English. |
 | **Rider app** (`/rider`) | Riders and drivers | Go online, share GPS, accept jobs, navigate, confirm delivery with the recipient's code, collect cash. Mobile first. |
 | **Ops console** (`/ops`) | Dispatchers and admins | Live dispatch map, auto- and manual assignment, order management, fleet, pricing, SMS log, analytics. |
+
+## Screens
+
+**Android app**: book in two taps, choose a ride, track it live; riders get jobs and see their day.
+
+![Tolo Android app screens](docs/images/app-screens.webp)
+
+![Tolo rider app](docs/images/rider-app.webp)
+
+**Ops console**: auto-dispatch, live fleet map and the day's numbers.
+
+![Tolo ops console](docs/images/ops-console.webp)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/web-home.webp" alt="Tolo website home" /><br /><sub><b>Website</b>: price and book from the browser</sub></td>
+    <td width="50%"><img src="docs/images/web-track.webp" alt="Tolo live tracking page" /><br /><sub><b>Live tracking</b>: rider, ETA and delivery code</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/ops-overview.webp" alt="Tolo ops overview" /><br /><sub><b>Ops overview</b>: orders, bookings, delivery times</sub></td>
+    <td width="50%"><img src="docs/images/ops-dispatch.webp" alt="Tolo dispatch board" /><br /><sub><b>Dispatch</b>: nearest riders, one-click assign</sub></td>
+  </tr>
+</table>
 
 ---
 
