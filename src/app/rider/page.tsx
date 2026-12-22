@@ -1,5 +1,6 @@
 import { io } from "next/cache";
-import { CheckCircle2, ChevronRight, Inbox } from "lucide-react";
+import { CheckCircle2, ChevronRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AutoRefresh } from "@/components/auto-refresh";
@@ -54,7 +55,7 @@ async function Home({ searchParams }: Pick<PageProps<"/rider">, "searchParams">)
         <h2 className="mb-2 text-sm font-semibold">Active jobs</h2>
         {active.length === 0 ? (
           <Card>
-            <EmptyState icon={<Inbox className="size-8" />} title="No active jobs" body={online ? "New jobs appear here automatically." : "Go online to receive jobs."} />
+            <EmptyState icon={<Image src="/art/rider-motorbike.webp" alt="" width={566} height={720} className="h-28 w-auto" />} title="No active jobs" body={online ? "New jobs appear here automatically." : "Go online to receive jobs."} />
           </Card>
         ) : (
           <div className="space-y-3">
