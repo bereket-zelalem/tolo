@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "Tolo",
+    "slug": "tolo",
+    "scheme": "tolo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0d6e4f"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "et.tolo.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Tolo uses your location to set pickup points and, for riders, to share your position during jobs."
+      }
+    },
+    "android": {
+      "package": "et.tolo.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0d6e4f"
+      },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-image",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Tolo uses your location to set pickup points and, for riders, to share your position during jobs."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "apiBase": "http://localhost:3000"
+    }
+  }
+}
